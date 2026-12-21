@@ -11,6 +11,11 @@ import { LockScreen } from './components/LockScreen';
 import { AppShell } from './components/AppShell';
 import { NexoLogo } from './components/NexoLogo';
 
+const ADMIN_EMAILS = new Set([
+  'acessoadmnexoia@gmail.com',
+  'acessoadmnexoia2@gmail.com',
+]);
+
 const NexoRoot: React.FC = () => {
   const { profile, loading, isExpired } = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
@@ -39,7 +44,18 @@ const NexoRoot: React.FC = () => {
     );
   }
 
-  if (isExpired) {
+  const profileWithRole = profile as typeof profile & {
+    funcao?: string | null;
+    role?: string | null;
+  };
+
+  const normalizedEmail = profile.email?.trim().toLowerCase() ?? '';
+  const isAdmin =
+    profileWithRole.funcao === 'admin' ||
+    profileWithRole.role === 'admin' ||
+    ADMIN_EMAILS.has(normalizedEmail);
+
+  if (isExpired && !isAdmin) {
     return <LockScreen />;
   }
 

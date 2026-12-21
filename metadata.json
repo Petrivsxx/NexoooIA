@@ -1,0 +1,6 @@
+{
+  "name": "Nexo IA",
+  "description": "Plataforma para criação de Sites e Apps com IA, prospecção local, scripts de pré-venda e gestão de projetos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

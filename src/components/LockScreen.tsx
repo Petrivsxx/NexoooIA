@@ -6,11 +6,29 @@ import { getLockReasonLabel } from '../utils/nexoLogic';
 import { NexoLogo } from './NexoLogo';
 import { DemoBuyerSimulator } from './DemoBuyerSimulator';
 
+const ADMIN_EMAILS = new Set([
+  'acessoadmnexoia@gmail.com',
+  'acessoadmnexoia2@gmail.com',
+]);
+
 export const LockScreen: React.FC = () => {
   const { profile, signOut, projects } = useAuth();
   const [showSimulator, setShowSimulator] = useState(false);
 
   if (!profile) return null;
+
+  const profileWithRole = profile as typeof profile & {
+    funcao?: string | null;
+    role?: string | null;
+  };
+
+  const normalizedEmail = profile.email?.trim().toLowerCase() ?? '';
+  const isAdmin =
+    profileWithRole.funcao === 'admin' ||
+    profileWithRole.role === 'admin' ||
+    ADMIN_EMAILS.has(normalizedEmail);
+
+  if (isAdmin) return null;
 
   const formattedExpiry = profile.expires_at
     ? new Date(profile.expires_at).toLocaleDateString('pt-BR', {

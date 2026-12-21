@@ -12,6 +12,25 @@ const STORAGE_KEYS = {
   sales: 'nexo_cakto_sales_v1',
 };
 
+const ADMIN_EMAILS = new Set([
+  'acessoadmnexoia@gmail.com',
+  'acessoadmnexoia2@gmail.com',
+]);
+
+function normalizeAdminProfile(profile: Profile): Profile {
+  const email = profile.email?.trim().toLowerCase() ?? '';
+  if (ADMIN_EMAILS.has(email) || profile.role === 'admin') {
+    return {
+      ...profile,
+      role: 'admin',
+      plan_name: 'Administração',
+      subscription_status: 'active',
+      expires_at: profile.expires_at ?? addDaysToExpiry(null, 3650),
+    };
+  }
+  return profile;
+}
+
 const DEFAULT_ADMIN_PROFILE: Profile = {
   id: 'demo-admin',
   email: 'admin@nexoia.com.br',
@@ -124,19 +143,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .maybeSingle();
 
     if (error || !data) {
+      const normalizedEmail = fallbackEmail?.trim().toLowerCase() ?? '';
+      const isKnownAdmin = ADMIN_EMAILS.has(normalizedEmail);
       return {
         id: userId,
         email: fallbackEmail ?? '',
-        full_name: fallbackEmail?.split('@')[0] ?? 'Membro Nexo',
-        role: 'member' as UserRole,
-        plan_name: 'Plano Mensal',
-        subscription_status: 'pending',
-        expires_at: null,
+        full_name: isKnownAdmin
+          ? 'Administrador Nexo'
+          : (fallbackEmail?.split('@')[0] ?? 'Membro Nexo'),
+        role: (isKnownAdmin ? 'admin' : 'member') as UserRole,
+        plan_name: isKnownAdmin ? 'Administração' : 'Plano Mensal',
+        subscription_status: isKnownAdmin ? 'active' : 'pending',
+        expires_at: isKnownAdmin ? addDaysToExpiry(null, 3650) : null,
         created_at: new Date().toISOString(),
       } satisfies Profile;
     }
 
-    return data as Profile;
+    return normalizeAdminProfile(data as Profile);
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -503,8 +526,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [demoBuyers],
   );
 
-  const isAdmin = profile?.role === 'admin';
-  const isExpired = isProfileExpired(profile);
+  const normalizedEmail = profile?.email?.trim().toLowerCase() ?? '';
+  const isAdmin = profile?.role === 'admin' || ADMIN_EMAILS.has(normalizedEmail);
+  const isExpired = isAdmin ? false : isProfileExpired(profile);
 
   const value = useMemo<AuthContextValue>(
     () => ({

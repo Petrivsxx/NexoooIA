@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 type ApiRequest = IncomingMessage & {
   method?: string;
@@ -23,6 +23,8 @@ type StatusValue =
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const webhookSecret = process.env.CAKTO_WEBHOOK_SECRET;
+const appOrigin = (process.env.APP_URL ?? 'https://nexooo-ia.vercel.app').replace(/\/+$/, '');
+const buyerRedirectUrl = `${appOrigin}/app`;
 
 function normalizePlan(raw: unknown): PlanValue {
   const value = String(raw ?? '').toLowerCase();
@@ -35,24 +37,18 @@ function normalizePlan(raw: unknown): PlanValue {
   return 'unknown';
 }
 
-function normalizeStatusAndEvent(rawEvent: unknown, rawStatus: unknown): {
-  eventType: string;
-  status: StatusValue;
-} {
+function normalizeStatusAndEvent(
+  rawEvent: unknown,
+  rawStatus: unknown
+): { eventType: string; status: StatusValue } {
   const event = String(rawEvent ?? rawStatus ?? 'purchase_pending').toLowerCase();
 
-  if (event.includes('refund')) {
-    return { eventType: event, status: 'refunded' };
-  }
+  if (event.includes('refund')) return { eventType: event, status: 'refunded' };
   if (event.includes('chargeback') || event.includes('dispute')) {
     return { eventType: event, status: 'chargeback' };
   }
-  if (event.includes('cancel')) {
-    return { eventType: event, status: 'canceled' };
-  }
-  if (event.includes('renew')) {
-    return { eventType: event, status: 'renewed' };
-  }
+  if (event.includes('cancel')) return { eventType: event, status: 'canceled' };
+  if (event.includes('renew')) return { eventType: event, status: 'renewed' };
   if (
     event.includes('paid') ||
     event.includes('approved') ||
@@ -64,22 +60,96 @@ function normalizeStatusAndEvent(rawEvent: unknown, rawStatus: unknown): {
   return { eventType: event, status: 'pending' };
 }
 
-function toAmountCents(payload: Record<string, any>): number {
-  if (typeof payload.amount_cents === 'number' && Number.isFinite(payload.amount_cents)) {
-    return Math.round(payload.amount_cents);
+function toAmountCents(body: Record<string, any>, data: Record<string, any>): number {
+  const rawCents = body.amount_cents ?? data.amount_cents;
+  if (typeof rawCents === 'number' && Number.isFinite(rawCents)) {
+    return Math.round(rawCents);
   }
+
   const rawAmount =
-    payload.amount ??
-    payload.price ??
-    payload.total ??
-    payload.data?.amount ??
-    payload.order?.amount ??
+    data.amount ??
+    data.price ??
+    data.total ??
+    data.order?.amount ??
+    body.amount ??
+    body.price ??
+    body.total ??
+    body.order?.amount ??
     0;
-  const num = Number(String(rawAmount).replace(',', '.'));
+
+  const str = String(rawAmount).trim().replace(',', '.');
+  const num = Number(str);
   if (!Number.isFinite(num)) return 0;
-  return Number.isInteger(num) && String(rawAmount).indexOf('.') === -1
-    ? num
-    : Math.round(num * 100);
+
+  if (str.includes('.')) {
+    return Math.round(num * 100);
+  }
+  return Math.round(num);
+}
+
+async function findAuthUserIdByEmail(
+  supabase: SupabaseClient,
+  email: string
+): Promise<string | null> {
+  let page = 1;
+  while (page <= 10) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 200 });
+    if (error || !data?.users?.length) break;
+
+    const match = data.users.find((u) => (u.email ?? '').toLowerCase() === email);
+    if (match?.id) return match.id;
+
+    if (data.users.length < 200) break;
+    page += 1;
+  }
+  return null;
+}
+
+async function ensureAuthUser(
+  supabase: SupabaseClient,
+  email: string,
+  plan: PlanValue
+): Promise<{ userId: string | null; invited: boolean; error?: string; code?: string }> {
+  const { data: existingProfile } = await supabase
+    .from('profiles')
+    .select('id')
+    .ilike('email', email)
+    .maybeSingle();
+
+  if (existingProfile?.id) {
+    return { userId: existingProfile.id, invited: false };
+  }
+
+  const existingAuthId = await findAuthUserIdByEmail(supabase, email);
+  if (existingAuthId) {
+    return { userId: existingAuthId, invited: false };
+  }
+
+  const { data: invitedData, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(
+    email,
+    {
+      data: { role: 'buyer', plan },
+      redirectTo: buyerRedirectUrl,
+    }
+  );
+
+  if (invitedData?.user?.id) {
+    return { userId: invitedData.user.id, invited: true };
+  }
+
+  console.error('[cakto-webhook] inviteUserByEmail failed', {
+    email,
+    message: inviteError?.message,
+    status: inviteError?.status,
+    code: (inviteError as { code?: string } | null)?.code,
+  });
+
+  return {
+    userId: null,
+    invited: false,
+    error: inviteError?.message ?? 'Could not provision auth user',
+    code: (inviteError as { code?: string } | null)?.code,
+  };
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
@@ -87,23 +157,32 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const body =
-    typeof req.body === 'string'
-      ? JSON.parse(req.body || '{}')
-      : ((req.body ?? {}) as Record<string, any>);
-  const data = body.data ?? body;
-
-  if (webhookSecret) {
-    const providedSecret =
-      req.headers['x-cakto-secret'] ??
-      req.headers['x-webhook-secret'] ??
-      req.headers['authorization']?.toString().replace(/^Bearer\s+/i, '') ??
-      body.secret ??
-      data.secret;
-
-    if (providedSecret !== webhookSecret) {
-      return res.status(401).json({ error: 'Invalid webhook secret' });
+  let body: Record<string, any> = {};
+  if (typeof req.body === 'string') {
+    try {
+      body = JSON.parse(req.body || '{}');
+    } catch {
+      return res.status(400).json({ error: 'Invalid JSON body' });
     }
+  } else {
+    body = (req.body ?? {}) as Record<string, any>;
+  }
+
+  const data = (body.data ?? body) as Record<string, any>;
+
+  if (!webhookSecret) {
+    return res.status(500).json({ error: 'Missing CAKTO_WEBHOOK_SECRET' });
+  }
+
+  const providedSecret =
+    req.headers['x-cakto-secret'] ??
+    req.headers['x-webhook-secret'] ??
+    req.headers['authorization']?.toString().replace(/^Bearer\s+/i, '') ??
+    body.secret ??
+    data.secret;
+
+  if (providedSecret !== webhookSecret) {
+    return res.status(401).json({ error: 'Invalid webhook secret' });
   }
 
   if (!supabaseUrl || !serviceRoleKey) {
@@ -123,11 +202,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   );
 
   const buyerEmail = String(
-    data.customer?.email ??
-      data.buyer?.email ??
-      data.email ??
-      body.email ??
-      ''
+    data.customer?.email ?? data.buyer?.email ?? data.email ?? body.email ?? ''
   )
     .trim()
     .toLowerCase();
@@ -142,67 +217,110 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   );
 
   const plan = normalizePlan(
-    data.offer?.name ??
-      data.product?.name ??
-      data.plan ??
-      body.plan ??
-      data.offer_name
+    data.offer?.name ?? data.product?.name ?? data.plan ?? body.plan ?? data.offer_name
   );
 
-  const amountCents = toAmountCents(body);
+  const amountCents = toAmountCents(body, data);
   const currency = String(data.currency ?? body.currency ?? 'BRL').toUpperCase();
+  const isActivation = status === 'paid' || status === 'renewed';
+  const isRevocation =
+    status === 'refunded' || status === 'canceled' || status === 'chargeback';
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('email', buyerEmail)
-    .maybeSingle();
+  let resolvedUserId: string | null = null;
+  let invited = false;
+  let authWarning: string | undefined;
+  let authCode: string | undefined;
 
-  const paidAt =
-    status === 'paid' || status === 'renewed'
-      ? new Date(data.paid_at ?? body.paid_at ?? Date.now()).toISOString()
-      : null;
+  if (isActivation) {
+    const provisioned = await ensureAuthUser(supabase, buyerEmail, plan);
+    resolvedUserId = provisioned.userId;
+    invited = provisioned.invited;
+    authWarning = provisioned.error;
+    authCode = provisioned.code;
+  } else {
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .ilike('email', buyerEmail)
+      .maybeSingle();
+    resolvedUserId = existingProfile?.id ?? null;
+  }
 
-  const { error: txError } = await supabase
-    .from('cakto_transactions')
-    .upsert(
-      {
-        cakto_order_id: orderId,
-        event_type: eventType,
-        buyer_email: buyerEmail,
-        user_id: profile?.id ?? null,
-        plan,
-        amount_cents: amountCents,
-        currency,
-        status,
-        paid_at: paidAt,
-      },
-      { onConflict: 'cakto_order_id' }
-    );
+  const paidAt = isActivation
+    ? new Date(data.paid_at ?? body.paid_at ?? Date.now()).toISOString()
+    : null;
+
+  const { error: txError } = await supabase.from('cakto_transactions').upsert(
+    {
+      cakto_order_id: orderId,
+      event_type: eventType,
+      buyer_email: buyerEmail,
+      user_id: resolvedUserId,
+      plan,
+      amount_cents: amountCents,
+      currency,
+      status,
+      paid_at: paidAt,
+    },
+    { onConflict: 'cakto_order_id' }
+  );
 
   if (txError) {
     return res.status(500).json({ error: txError.message });
   }
 
-  if (profile?.id) {
-    if (status === 'paid' || status === 'renewed') {
+  if (resolvedUserId) {
+    const { data: currentProfile, error: profileReadError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', resolvedUserId)
+      .maybeSingle();
+
+    if (profileReadError) {
+      return res.status(500).json({ error: profileReadError.message });
+    }
+
+    const preservedRole = currentProfile?.role === 'admin' ? 'admin' : 'buyer';
+
+    if (isActivation) {
       const days = plan === 'annual' ? 365 : 30;
       const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
-      await supabase
-        .from('profiles')
-        .update({
+
+      const { error: profileUpsertError } = await supabase.from('profiles').upsert(
+        {
+          id: resolvedUserId,
+          email: buyerEmail,
+          role: preservedRole,
           subscription_status: 'active',
           plan,
           expires_at: expiresAt,
-        })
-        .eq('id', profile.id);
-    } else if (status === 'refunded' || status === 'canceled' || status === 'chargeback') {
-      await supabase
+        },
+        { onConflict: 'id' }
+      );
+
+      if (profileUpsertError) {
+        return res.status(500).json({ error: profileUpsertError.message });
+      }
+    } else if (isRevocation) {
+      const { error: profileUpdateError } = await supabase
         .from('profiles')
         .update({ subscription_status: 'inactive' })
-        .eq('id', profile.id);
+        .eq('id', resolvedUserId);
+
+      if (profileUpdateError) {
+        return res.status(500).json({ error: profileUpdateError.message });
+      }
     }
   }
 
-  return res.status(200).json({ ok: true, order_id: orderId, status, plan });
+  return res.status(200).json({
+    ok: true,
+    order_id: orderId,
+    status,
+    plan,
+    user_id: resolvedUserId,
+    invited,
+    ...(authWarning ? { warning: authWarning } : {}),
+    ...(authCode ? { auth_code: authCode } : {}),
+  });
 }

@@ -1,4 +1,4 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
+﻿import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 type ApiRequest = IncomingMessage & {
@@ -23,8 +23,7 @@ type StatusValue =
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const webhookSecret = process.env.CAKTO_WEBHOOK_SECRET;
-const appOrigin = (process.env.APP_URL ?? 'https://nexooo-ia.vercel.app').replace(/\/+$/, '');
-const buyerRedirectUrl = `${appOrigin}/app`;
+const defaultBuyerPassword = process.env.DEFAULT_BUYER_PASSWORD ?? '12345678';
 
 function normalizePlan(raw: unknown): PlanValue {
   const value = String(raw ?? '').toLowerCase();
@@ -116,39 +115,48 @@ async function ensureAuthUser(
     .ilike('email', email)
     .maybeSingle();
 
-  if (existingProfile?.id) {
-    return { userId: existingProfile.id, invited: false };
-  }
+  const existingId = existingProfile?.id ?? (await findAuthUserIdByEmail(supabase, email));
 
-  const existingAuthId = await findAuthUserIdByEmail(supabase, email);
-  if (existingAuthId) {
-    return { userId: existingAuthId, invited: false };
-  }
+  if (existingId) {
+    const { error: updateError } = await supabase.auth.admin.updateUserById(existingId, {
+      password: defaultBuyerPassword,
+      email_confirm: true,
+    });
 
-  const { data: invitedData, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(
-    email,
-    {
-      data: { role: 'member', plan },
-      redirectTo: buyerRedirectUrl,
+    if (updateError) {
+      return {
+        userId: existingId,
+        invited: false,
+        error: updateError.message,
+        code: (updateError as { code?: string } | null)?.code,
+      };
     }
-  );
-
-  if (invitedData?.user?.id) {
-    return { userId: invitedData.user.id, invited: true };
+    return { userId: existingId, invited: false };
   }
 
-  console.error('[cakto-webhook] inviteUserByEmail failed', {
+  const { data: createdData, error: createError } = await supabase.auth.admin.createUser({
     email,
-    message: inviteError?.message,
-    status: inviteError?.status,
-    code: (inviteError as { code?: string } | null)?.code,
+    password: defaultBuyerPassword,
+    email_confirm: true,
+    user_metadata: { role: 'member', plan },
+  });
+
+  if (createdData?.user?.id) {
+    return { userId: createdData.user.id, invited: true };
+  }
+
+  console.error('[cakto-webhook] createUser failed', {
+    email,
+    message: createError?.message,
+    status: createError?.status,
+    code: (createError as { code?: string } | null)?.code,
   });
 
   return {
     userId: null,
     invited: false,
-    error: inviteError?.message ?? 'Could not provision auth user',
-    code: (inviteError as { code?: string } | null)?.code,
+    error: createError?.message ?? 'Could not provision auth user',
+    code: (createError as { code?: string } | null)?.code,
   };
 }
 

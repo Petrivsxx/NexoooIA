@@ -299,6 +299,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           id: resolvedUserId,
           email: buyerEmail,
           role: preservedRole,
+          status: 'active',
           subscription_status: 'active',
           plan,
           expires_at: expiresAt,
@@ -312,7 +313,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     } else if (isRevocation) {
       const { error: profileUpdateError } = await supabase
         .from('profiles')
-        .update({ subscription_status: 'inactive' })
+        .update({ status: 'inactive', subscription_status: 'inactive' })
         .eq('id', resolvedUserId);
 
       if (profileUpdateError) {

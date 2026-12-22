@@ -7,17 +7,34 @@ import {
   Search,
   FlaskConical,
   Radio,
+  RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isDemoSimulatorEnabled } from '../lib/supabase';
-import { calculateDashboardKpis, formatCurrencyBRL } from '../utils/nexoLogic';
+import { formatCurrencyBRL } from '../utils/nexoLogic';
+import { useCaktoTransactions, type CaktoTransaction } from '../hooks/useCaktoTransactions';
 import { DemoBuyerSimulator } from './DemoBuyerSimulator';
 import { SpotlightCard } from './SpotlightCard';
 
 const HOURS = Array.from({ length: 14 }, (_, i) => i + 8); // 08 -> 21
 
+function formatPlanLabel(plan: string): string {
+  if (plan === 'monthly') return 'Plano Mensal';
+  if (plan === 'annual') return 'Plano Anual';
+  return plan || 'Assinatura Cakto';
+}
+
+function getDaysAdded(tx: CaktoTransaction): number {
+  if (tx.status !== 'paid' && tx.status !== 'renewed') return 0;
+  if (tx.plan === 'annual') return 365;
+  if (tx.plan === 'monthly') return 30;
+  return 0;
+}
+
 export const DashboardAdmin: React.FC = () => {
-  const { sales, isDemoMode } = useAuth();
+  const { isDemoMode } = useAuth();
+  const { transactions, loading, error, refresh, metrics } = useCaktoTransactions();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'pending' | 'refunded'>('all');
   const [showSimulator, setShowSimulator] = useState(false);
@@ -35,27 +52,27 @@ export const DashboardAdmin: React.FC = () => {
     })
     .toUpperCase();
 
-  const kpis = useMemo(() => calculateDashboardKpis(sales), [sales]);
+  const paidTransactions = useMemo(
+    () => transactions.filter((t) => t.status === 'paid' || t.status === 'renewed'),
+    [transactions],
+  );
 
   const todaySales = useMemo(() => {
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    return sales.filter(
-      (s) => s.status === 'paid' && new Date(s.created_at).getTime() >= startOfDay,
-    );
-  }, [sales]);
-
-  const todayTotalCents = useMemo(
-    () => todaySales.reduce((acc, s) => acc + s.amount_cents, 0),
-    [todaySales],
-  );
+    return paidTransactions.filter((t) => {
+      const refDate = t.paid_at ?? t.created_at;
+      return new Date(refDate).getTime() >= startOfDay;
+    });
+  }, [paidTransactions, now.getFullYear(), now.getMonth(), now.getDate()]);
 
   const hourlyTotals = useMemo(() => {
     const map = new Map<number, number>();
     HOURS.forEach((h) => map.set(h, 0));
-    todaySales.forEach((s) => {
-      const h = new Date(s.created_at).getHours();
+    todaySales.forEach((t) => {
+      const refDate = t.paid_at ?? t.created_at;
+      const h = new Date(refDate).getHours();
       if (map.has(h)) {
-        map.set(h, (map.get(h) ?? 0) + s.amount_cents);
+        map.set(h, (map.get(h) ?? 0) + (t.amount_cents || 0));
       }
     });
     return map;
@@ -65,27 +82,29 @@ export const DashboardAdmin: React.FC = () => {
 
   const filteredSales = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return sales.filter((s) => {
+    return transactions.filter((t) => {
       if (statusFilter !== 'all') {
         if (statusFilter === 'refunded') {
-          if (!['refunded', 'chargeback', 'canceled'].includes(s.status)) return false;
-        } else if (s.status !== statusFilter) {
+          if (!['refunded', 'chargeback', 'canceled'].includes(t.status)) return false;
+        } else if (statusFilter === 'paid') {
+          if (!['paid', 'renewed'].includes(t.status)) return false;
+        } else if (t.status !== statusFilter) {
           return false;
         }
       }
       if (!q) return true;
       return (
-        s.customer_name.toLowerCase().includes(q) ||
-        s.customer_email.toLowerCase().includes(q) ||
-        s.order_id.toLowerCase().includes(q) ||
-        s.product_name.toLowerCase().includes(q)
+        t.buyer_email.toLowerCase().includes(q) ||
+        t.cakto_order_id.toLowerCase().includes(q) ||
+        t.event_type.toLowerCase().includes(q) ||
+        t.plan.toLowerCase().includes(q)
       );
     });
-  }, [sales, searchQuery, statusFilter]);
+  }, [transactions, searchQuery, statusFilter]);
 
   return (
     <div className="space-y-6">
-      {/* Greeting header (strictly NO raffle/prize banner) */}
+      {/* Greeting header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-white/[0.06]">
         <div className="pb-3">
           <p className="text-[11px] tracking-[0.14em] text-zinc-500 font-medium mb-1">
@@ -94,30 +113,47 @@ export const DashboardAdmin: React.FC = () => {
           <h1 className="text-3xl font-display font-bold tracking-tight text-white">
             {greeting}
           </h1>
-          {isDemoMode && (
-            <p className="text-xs text-zinc-500 mt-1">
-              Exibindo dados locais de demonstração da Cakto
-            </p>
-          )}
+          <p className="text-xs text-zinc-500 mt-1">
+            {isDemoMode
+              ? 'Sincronizado com Supabase (cakto_transactions) + modo demo ativo'
+              : 'Sincronizado em tempo real com a Cakto via Supabase'}
+          </p>
         </div>
 
-        {isDemoSimulatorEnabled && (
+        <div className="mb-3 flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => setShowSimulator((prev) => !prev)}
-            className="mb-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.12] bg-[#0B0B0E] text-xs font-medium text-zinc-200 hover:bg-white/[0.06] hover:border-white/25 transition-colors whitespace-nowrap shrink-0"
+            onClick={() => void refresh()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-white/[0.12] bg-[#0B0B0E] text-xs font-medium text-zinc-200 hover:bg-white/[0.06] hover:border-white/25 transition-colors whitespace-nowrap"
           >
-            <FlaskConical className="w-3.5 h-3.5" />
-            {showSimulator ? 'Ocultar simulador' : 'Simular comprador / expiração'}
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Atualizar
           </button>
-        )}
+
+          {isDemoSimulatorEnabled && (
+            <button
+              type="button"
+              onClick={() => setShowSimulator((prev) => !prev)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.12] bg-[#0B0B0E] text-xs font-medium text-zinc-200 hover:bg-white/[0.06] hover:border-white/25 transition-colors whitespace-nowrap"
+            >
+              <FlaskConical className="w-3.5 h-3.5" />
+              {showSimulator ? 'Ocultar simulador' : 'Simular comprador / expiração'}
+            </button>
+          )}
+        </div>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          Erro ao carregar transações do Supabase: {error}
+        </div>
+      )}
 
       {isDemoSimulatorEnabled && showSimulator && <DemoBuyerSimulator />}
 
-      {/* 2-column top panel matching reference */}
+      {/* 2-column top panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Left: VENDAS AO VIVO HOJE + hourly baseline ticks */}
+        {/* Left: VENDAS AO VIVO HOJE */}
         <SpotlightCard className="lg:col-span-7 p-6 flex flex-col justify-between min-h-[270px] animate-nexo-in stagger-1">
           <div>
             <div className="flex items-center justify-between gap-3 mb-7">
@@ -135,7 +171,7 @@ export const DashboardAdmin: React.FC = () => {
               VENDAS AO VIVO HOJE
             </p>
             <p className="text-4xl sm:text-5xl font-display font-bold text-white tracking-tight font-mono tabular-nums">
-              {formatCurrencyBRL(todayTotalCents)}
+              {loading ? '...' : formatCurrencyBRL(metrics.todayRevenueCents)}
             </p>
             <p className="text-xs text-zinc-500 mt-2">
               {todaySales.length === 0
@@ -144,7 +180,6 @@ export const DashboardAdmin: React.FC = () => {
             </p>
           </div>
 
-          {/* Minimal hourly sparkline ticks 08..21 */}
           <div className="mt-8 grid grid-cols-14 gap-1.5 items-end">
             {HOURS.map((h) => {
               const cents = hourlyTotals.get(h) ?? 0;
@@ -193,32 +228,34 @@ export const DashboardAdmin: React.FC = () => {
                 <Radio className="w-4 h-4 text-zinc-400" />
               </span>
               <p className="text-sm font-semibold text-white">
-                Aguardando a primeira venda do dia
+                {loading ? 'Carregando transações...' : 'Aguardando a primeira venda do dia'}
               </p>
               <p className="text-xs text-zinc-500 mt-1 max-w-xs">
-                Assim que uma venda de hoje for registrada, ela aparece aqui.
+                Assim que uma venda de hoje for registrada na Cakto, ela aparece aqui.
               </p>
             </div>
           ) : (
             <div className="flex-1 divide-y divide-white/[0.06] mt-1 overflow-y-auto max-h-56 pr-1">
-              {todaySales.map((sale, idx) => (
+              {todaySales.map((tx, idx) => (
                 <div
-                  key={sale.id}
+                  key={tx.id}
                   style={{ animationDelay: `${idx * 55}ms` }}
                   className="py-3 flex items-center justify-between gap-3 animate-nexo-in"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-white truncate">
-                      {sale.customer_name}
+                      {tx.buyer_email}
                     </p>
-                    <p className="text-[11px] text-zinc-500 truncate">{sale.product_name}</p>
+                    <p className="text-[11px] text-zinc-500 truncate">
+                      {formatPlanLabel(tx.plan)}
+                    </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-xs font-mono font-semibold text-white tabular-nums">
-                      {formatCurrencyBRL(sale.amount_cents)}
+                      {formatCurrencyBRL(tx.amount_cents)}
                     </p>
                     <p className="text-[10px] font-mono text-zinc-500 tabular-nums">
-                      {new Date(sale.created_at).toLocaleTimeString('pt-BR', {
+                      {new Date(tx.paid_at ?? tx.created_at).toLocaleTimeString('pt-BR', {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
@@ -231,7 +268,7 @@ export const DashboardAdmin: React.FC = () => {
         </SpotlightCard>
       </div>
 
-      {/* 4 KPI cards with stagger */}
+      {/* 4 KPI cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <SpotlightCard className="p-5 nexo-lift animate-nexo-in stagger-1">
           <div className="flex items-center gap-2.5 text-xs text-zinc-400 mb-4">
@@ -241,7 +278,7 @@ export const DashboardAdmin: React.FC = () => {
             <span>Receita paga</span>
           </div>
           <p className="text-2xl font-display font-bold text-white font-mono tabular-nums">
-            {formatCurrencyBRL(kpis.paidRevenueCents)}
+            {loading ? '...' : formatCurrencyBRL(metrics.paidRevenueCents)}
           </p>
         </SpotlightCard>
 
@@ -253,7 +290,7 @@ export const DashboardAdmin: React.FC = () => {
             <span>A receber</span>
           </div>
           <p className="text-2xl font-display font-bold text-white font-mono tabular-nums">
-            {formatCurrencyBRL(kpis.pendingRevenueCents)}
+            {loading ? '...' : formatCurrencyBRL(metrics.pendingRevenueCents)}
           </p>
         </SpotlightCard>
 
@@ -265,7 +302,7 @@ export const DashboardAdmin: React.FC = () => {
             <span>Ticket médio</span>
           </div>
           <p className="text-2xl font-display font-bold text-white font-mono tabular-nums">
-            {formatCurrencyBRL(kpis.averageTicketCents)}
+            {loading ? '...' : formatCurrencyBRL(metrics.avgTicketCents)}
           </p>
         </SpotlightCard>
 
@@ -277,12 +314,12 @@ export const DashboardAdmin: React.FC = () => {
             <span>Vendas no mês</span>
           </div>
           <p className="text-2xl font-display font-bold text-white font-mono tabular-nums">
-            {kpis.salesThisMonth}
+            {loading ? '...' : metrics.monthCount}
           </p>
         </SpotlightCard>
       </div>
 
-      {/* Todas as vendas table matching reference */}
+      {/* Todas as vendas table */}
       <SpotlightCard className="animate-nexo-in stagger-4">
         <div className="p-5 border-b border-white/[0.07] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-baseline gap-3">
@@ -299,7 +336,7 @@ export const DashboardAdmin: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar cliente ou pedido..."
+                placeholder="Buscar e-mail ou pedido..."
                 className="pl-8 pr-3 py-1.5 text-xs rounded-lg bg-[#050507] border border-white/10 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-white/30 w-full sm:w-52"
               />
             </div>
@@ -342,52 +379,62 @@ export const DashboardAdmin: React.FC = () => {
               {filteredSales.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 px-5 text-center text-zinc-500">
-                    Nenhuma venda registrada para este filtro.
+                    {loading
+                      ? 'Carregando transações...'
+                      : 'Nenhuma venda registrada para este filtro.'}
                   </td>
                 </tr>
               ) : (
-                filteredSales.map((sale, idx) => (
-                  <tr
-                    key={sale.id}
-                    style={{ animationDelay: `${idx * 40}ms` }}
-                    className="hover:bg-white/[0.03] transition-colors duration-200 animate-nexo-in"
-                  >
-                    <td className="py-3.5 px-5">
-                      <p className="text-white font-medium">{sale.customer_name}</p>
-                      <p className="text-[11px] text-zinc-500">{sale.customer_email}</p>
-                    </td>
-                    <td className="py-3.5 px-4 text-zinc-300">
-                      <p>{sale.product_name}</p>
-                      <p className="text-[10px] font-mono text-zinc-600">{sale.order_id}</p>
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-semibold text-white tabular-nums">
-                      {formatCurrencyBRL(sale.amount_cents)}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={
-                          sale.status === 'paid'
-                            ? 'text-emerald-400 font-medium'
-                            : sale.status === 'pending'
-                              ? 'text-amber-300 font-medium'
-                              : 'text-rose-400 font-medium'
-                        }
-                      >
-                        {sale.status === 'paid' && 'Aprovado'}
-                        {sale.status === 'pending' && 'Pendente'}
-                        {sale.status === 'refunded' && 'Estornado'}
-                        {sale.status === 'chargeback' && 'Chargeback'}
-                        {sale.status === 'canceled' && 'Cancelado'}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-zinc-400 tabular-nums">
-                      {new Date(sale.created_at).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="py-3.5 px-5 text-right font-mono text-zinc-400 tabular-nums">
-                      {sale.days_added > 0 ? `+${sale.days_added}d` : '—'}
-                    </td>
-                  </tr>
-                ))
+                filteredSales.map((tx, idx) => {
+                  const daysAdded = getDaysAdded(tx);
+                  return (
+                    <tr
+                      key={tx.id}
+                      style={{ animationDelay: `${idx * 40}ms` }}
+                      className="hover:bg-white/[0.03] transition-colors duration-200 animate-nexo-in"
+                    >
+                      <td className="py-3.5 px-5">
+                        <p className="text-white font-medium">{tx.buyer_email}</p>
+                        <p className="text-[11px] text-zinc-500">
+                          {tx.user_id ? `UID: ${tx.user_id.slice(0, 8)}...` : 'Sem perfil vinculado'}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 text-zinc-300">
+                        <p>{formatPlanLabel(tx.plan)}</p>
+                        <p className="text-[10px] font-mono text-zinc-600">{tx.cakto_order_id}</p>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono font-semibold text-white tabular-nums">
+                        {formatCurrencyBRL(tx.amount_cents)}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={
+                            tx.status === 'paid' || tx.status === 'renewed'
+                              ? 'text-emerald-400 font-medium'
+                              : tx.status === 'pending'
+                                ? 'text-amber-300 font-medium'
+                                : 'text-rose-400 font-medium'
+                          }
+                        >
+                          {(tx.status === 'paid' || tx.status === 'renewed') && 'Aprovado'}
+                          {tx.status === 'pending' && 'Pendente'}
+                          {tx.status === 'refunded' && 'Estornado'}
+                          {tx.status === 'chargeback' && 'Chargeback'}
+                          {tx.status === 'canceled' && 'Cancelado'}
+                          {!['paid', 'renewed', 'pending', 'refunded', 'chargeback', 'canceled'].includes(
+                            tx.status,
+                          ) && tx.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-zinc-400 tabular-nums">
+                        {new Date(tx.paid_at ?? tx.created_at).toLocaleDateString('pt-BR')}
+                      </td>
+                      <td className="py-3.5 px-5 text-right font-mono text-zinc-400 tabular-nums">
+                        {daysAdded > 0 ? `+${daysAdded}d` : '—'}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

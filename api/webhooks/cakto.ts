@@ -11,7 +11,7 @@ type ApiResponse = ServerResponse & {
   json: (data: unknown) => void;
 };
 
-type PlanValue = 'monthly' | 'annual' | 'unknown';
+type PlanValue = 'monthly' | 'annual';
 type StatusValue =
   | 'paid'
   | 'renewed'
@@ -30,10 +30,7 @@ function normalizePlan(raw: unknown): PlanValue {
   if (value.includes('annual') || value.includes('year') || value.includes('anual')) {
     return 'annual';
   }
-  if (value.includes('month') || value.includes('mensal')) {
-    return 'monthly';
-  }
-  return 'unknown';
+  return 'monthly';
 }
 
 function normalizeStatusAndEvent(

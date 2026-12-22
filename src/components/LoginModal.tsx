@@ -59,8 +59,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose, onSuccess
         </button>
 
         <div className="bg-[#0B0B0F] border border-white/[0.1] rounded-2xl p-7 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.7)] animate-nexo-modal">
-          <div className="text-center mb-7">
-            <div className="flex justify-center mb-5">
+          <div className="text-center mb-5">
+            <div className="flex justify-center mb-4">
               <NexoLogo size={38} showWordmark />
             </div>
             <h2
@@ -71,6 +71,22 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose, onSuccess
             </h2>
             <p className="text-xs text-zinc-400 mt-1">
               Bem-vindo de volta à Nexo IA.
+            </p>
+          </div>
+
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border-2 border-amber-400 bg-amber-500/15 px-3.5 py-3 text-left text-amber-100"
+          >
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+              Comprou na Cakto? Leia antes de entrar
+            </p>
+            <p className="mt-1 text-xs leading-relaxed">
+              Use o <strong className="text-white underline">mesmo e-mail da compra</strong> e a senha inicial{' '}
+              <kbd className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-xs font-extrabold text-zinc-950">
+                12345678
+              </kbd>
+              .
             </p>
           </div>
 

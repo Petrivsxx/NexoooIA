@@ -128,7 +128,7 @@ async function ensureAuthUser(
   const { data: invitedData, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(
     email,
     {
-      data: { role: 'buyer', plan },
+      data: { role: 'member', plan },
       redirectTo: buyerRedirectUrl,
     }
   );
@@ -280,7 +280,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(500).json({ error: profileReadError.message });
     }
 
-    const preservedRole = currentProfile?.role === 'admin' ? 'admin' : 'buyer';
+    const preservedRole = currentProfile?.role === 'admin' ? 'admin' : 'member';
 
     if (isActivation) {
       const days = plan === 'annual' ? 365 : 30;

@@ -87,11 +87,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const body =
+    typeof req.body === 'string'
+      ? JSON.parse(req.body || '{}')
+      : ((req.body ?? {}) as Record<string, any>);
+  const data = body.data ?? body;
+
   if (webhookSecret) {
     const providedSecret =
       req.headers['x-cakto-secret'] ??
       req.headers['x-webhook-secret'] ??
-      req.headers['authorization']?.toString().replace(/^Bearer\s+/i, '');
+      req.headers['authorization']?.toString().replace(/^Bearer\s+/i, '') ??
+      body.secret ??
+      data.secret;
 
     if (providedSecret !== webhookSecret) {
       return res.status(401).json({ error: 'Invalid webhook secret' });
@@ -105,12 +113,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false },
   });
-
-  const body =
-    typeof req.body === 'string'
-      ? JSON.parse(req.body || '{}')
-      : ((req.body ?? {}) as Record<string, any>);
-  const data = body.data ?? body;
 
   const orderId = String(
     data.order_id ??

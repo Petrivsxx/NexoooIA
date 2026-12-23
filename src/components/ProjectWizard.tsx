@@ -1,74 +1,156 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Utensils,
-  Stethoscope,
-  Dumbbell,
-  Scale,
-  Scissors,
-  Wrench,
-  Building2,
-  ShoppingBag,
-  Sparkles,
-  Check,
+  Globe,
+  Smartphone,
+  ArrowRight,
+  ArrowLeft,
+  RotateCcw,
+  Search,
+  MapPin,
+  ExternalLink,
   Copy,
+  Check,
   Send,
-  ChevronRight,
-  ChevronLeft,
+  Languages,
+  Sparkles,
+  Lightbulb,
 } from 'lucide-react';
 import type { ProjectItem } from '../types/nexo';
-import { PalettePicker, PALETTE_OPTIONS } from './PalettePicker';
-import { NicheGridBlock, WhatsappShareBlock, type NicheItem } from './WizardVisualBlocks';
+import { PALETTE_OPTIONS } from './PalettePicker';
 import { TerminalModal } from './TerminalModal';
+
+export interface WizardNicheItem {
+  id: string;
+  label: string;
+  category?: string;
+}
+
+export interface WizardDraft {
+  id?: string;
+  projectType: 'site' | 'app';
+  niche: string;
+  prospectMode: 'smart' | 'maps';
+  country: string;
+  state: string;
+  city: string;
+  projectName: string;
+  clientName: string;
+  primaryColorId: string;
+  secondaryColorId: string;
+  address: string;
+  phone: string;
+  currentSiteUrl: string;
+  sendHighReady: boolean;
+  readyLink: string;
+  language: string;
+  translatedScript: Record<string, string>;
+  offerSummary: string;
+}
 
 interface ProjectWizardProps {
   initialProject?: ProjectItem | null;
   onProjectSaved?: (project?: ProjectItem) => void;
   buildPrompt?: (draft: WizardDraft) => string;
+  niches?: WizardNicheItem[];
 }
 
-export interface WizardDraft {
-  id?: string;
-  projectName: string;
-  clientName: string;
-  whatsappNumber: string;
-  siteUrl: string;
-  niche: string;
-  primaryColorId: string;
-  secondaryColorId: string;
-  offerSummary: string;
-  whatsappMessage: string;
-  includeSiteLinkInWhatsapp: boolean;
-}
+const EXTENDED_PALETTES = [
+  ...PALETTE_OPTIONS,
+  { id: 'rosa-quartzo', label: 'Rosa Quartzo', hex: '#f472b6' },
+  { id: 'verde-esmeralda', label: 'Verde Esmeralda', hex: '#10b981' },
+  { id: 'cinza-grafite', label: 'Cinza Grafite', hex: '#3f3f46' },
+  { id: 'branco-gelo', label: 'Branco Gelo', hex: '#e4e4e7' },
+];
 
-const NICHES: NicheItem[] = [
-  { id: 'restaurante', label: 'Restaurante / Delivery', icon: Utensils },
-  { id: 'clinica', label: 'Clínica / Saúde', icon: Stethoscope },
-  { id: 'academia', label: 'Academia / Fitness', icon: Dumbbell },
-  { id: 'advocacia', label: 'Advocacia', icon: Scale },
-  { id: 'barbearia', label: 'Barbearia / Estética', icon: Scissors },
-  { id: 'oficina', label: 'Oficina / Mecânica', icon: Wrench },
-  { id: 'imobiliaria', label: 'Imobiliária', icon: Building2 },
-  { id: 'loja', label: 'Loja / E-commerce', icon: ShoppingBag },
+const BASE_NICHES: string[] = [
+  'Barbearia', 'Pizzaria', 'Restaurante Fino Dining', 'Restaurante de Bairro',
+  'Clínica Odontológica', 'Pet Shop', 'Design de Sobrancelhas', 'Mecânica Automotiva',
+  'Hamburgueria', 'Açaiteria', 'Lava-Rápido', 'Vidraçaria',
+  'Assistência Técnica', 'Academia', 'Escritório de Advocacia', 'Imobiliária',
+  'Contabilidade', 'Estética', 'Odontologia', 'Fisioterapia',
+  'Psicologia', 'Nutrição', 'Dermatologia', 'Veterinária',
+  'Cafeteria', 'Padaria', 'Confeitaria', 'Sushi Bar',
+  'Churrascaria', 'Farmácia', 'Ótica', 'Joalheria',
+  'Funilaria e Pintura', 'Auto Elétrica', 'Borracharia', 'Guincho 24h',
+  'Arquitetura', 'Engenharia Civil', 'Design de Interiores', 'Marmoraria',
+  'Serralheria', 'Marcenaria', 'Ar-Condicionado', 'Energia Solar',
+  'Salão de Beleza', 'Esmalteria', 'Podologia', 'Depilação a Laser',
+  'Spa Urbano', 'CrossFit', 'Pilates', 'Studio de Yoga',
+  'Escola de Idiomas', 'Autoescola', 'Coworking', 'Agência de Marketing',
+  'Fotografia', 'Gráfica Rápida', 'Segurança Eletrônica', 'Dedetizadora',
+];
+
+const DEFAULT_NICHES: WizardNicheItem[] = Array.from({ length: 220 }, (_, i) => {
+  const base = BASE_NICHES[i % BASE_NICHES.length];
+  const suffix =
+    i >= BASE_NICHES.length ? ` ${Math.floor(i / BASE_NICHES.length) + 1}` : '';
+  const label = `${base}${suffix}`;
+  return {
+    id: `niche-${i}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    label,
+  };
+});
+
+const COUNTRIES = ['Brasil', 'Portugal', 'Estados Unidos', 'Argentina', 'Espanha'];
+const STATES_BY_COUNTRY: Record<string, string[]> = {
+  Brasil: [
+    'Paraná',
+    'São Paulo',
+    'Minas Gerais',
+    'Rio de Janeiro',
+    'Santa Catarina',
+    'Rio Grande do Sul',
+  ],
+  Portugal: ['Lisboa', 'Porto', 'Braga'],
+  'Estados Unidos': ['Florida', 'Texas', 'California'],
+  Argentina: ['Buenos Aires', 'Córdoba'],
+  Espanha: ['Madrid', 'Barcelona'],
+};
+const CITIES_BY_STATE: Record<string, string[]> = {
+  Paraná: ['Londrina', 'Curitiba', 'Maringá', 'Cascavel'],
+  'São Paulo': ['São Paulo', 'Campinas', 'Santos', 'Ribeirão Preto'],
+  'Minas Gerais': ['Belo Horizonte', 'Uberlândia'],
+  'Rio de Janeiro': ['Rio de Janeiro', 'Niterói'],
+  'Santa Catarina': ['Florianópolis', 'Joinville'],
+  'Rio Grande do Sul': ['Porto Alegre', 'Caxias do Sul'],
+};
+
+const LANGUAGES = [
+  'Português (Brasil)',
+  'Inglês',
+  'Espanhol',
+  'Francês',
+  'Italiano',
+  'Português (Portugal)',
+  'Chinês simplificado',
+  'Hindi',
+  'Russo',
+  'Coreano',
+  'Havaiano',
 ];
 
 const STEPS = [
-  { code: '01', title: 'Nicho & Identidade', percent: 33 },
-  { code: '02', title: 'Negócio & Paleta', percent: 66 },
-  { code: '03', title: 'WhatsApp & Finalização', percent: 100 },
+  { code: '01', num: 1, label: 'Leads', sub: 'Nicho e prospecção', percent: 33 },
+  { code: '02', num: 2, label: 'Negócio', sub: 'Dados e paleta', percent: 66 },
+  { code: '03', num: 3, label: 'Abordagem', sub: 'WhatsApp e prompt', percent: 100 },
 ] as const;
 
 function defaultPromptBuilder(draft: WizardDraft): string {
-  const primary = PALETTE_OPTIONS.find((p) => p.id === draft.primaryColorId);
-  const secondary = PALETTE_OPTIONS.find((p) => p.id === draft.secondaryColorId);
+  const primary = EXTENDED_PALETTES.find((p) => p.id === draft.primaryColorId);
+  const secondary = EXTENDED_PALETTES.find((p) => p.id === draft.secondaryColorId);
 
   return [
-    `Crie um site profissional de alta conversão para "${draft.projectName || 'Projeto'}"`,
-    `Cliente: ${draft.clientName || 'Não informado'}`,
+    `Crie um ${draft.projectType === 'app' ? 'aplicativo web/PWA' : 'site profissional'} para "${draft.projectName || 'Projeto'}"`,
     `Nicho: ${draft.niche}`,
+    `Localização: ${draft.city || '—'}, ${draft.state || '—'} - ${draft.country}`,
     `Cor principal: ${primary?.label ?? draft.primaryColorId} (${primary?.hex ?? ''})`,
     `Cor secundária: ${secondary?.label ?? draft.secondaryColorId} (${secondary?.hex ?? ''})`,
-    draft.siteUrl ? `URL de referência/prévia: ${draft.siteUrl}` : '',
-    draft.offerSummary ? `Oferta e diferenciais: ${draft.offerSummary}` : '',
+    draft.address ? `Endereço: ${draft.address}` : '',
+    draft.phone ? `Telefone/WhatsApp: ${draft.phone}` : '',
+    draft.currentSiteUrl ? `Site atual: ${draft.currentSiteUrl}` : '',
+    draft.sendHighReady && draft.readyLink ? `Link pronto: ${draft.readyLink}` : '',
+    `Idioma da abordagem: ${draft.language}`,
+    draft.offerSummary ? `Observações: ${draft.offerSummary}` : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -78,346 +160,951 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   initialProject,
   onProjectSaved,
   buildPrompt = defaultPromptBuilder,
+  niches = DEFAULT_NICHES,
 }) => {
   const initialAny = (initialProject ?? {}) as Record<string, unknown>;
 
+  const [started, setStarted] = useState<boolean>(Boolean(initialProject));
+  const [projectType, setProjectType] = useState<'site' | 'app'>('site');
   const [stepIndex, setStepIndex] = useState(0);
+
+  // Etapa 01
+  const [searchNiche, setSearchNiche] = useState('');
+  const [niche, setNiche] = useState(String(initialAny.niche ?? ''));
+  const [nicheConfirmed, setNicheConfirmed] = useState(false);
+  const [prospectMode, setProspectMode] = useState<'smart' | 'maps'>('smart');
+  const [country, setCountry] = useState('Brasil');
+  const [stateRegion, setStateRegion] = useState('Paraná');
+  const [city, setCity] = useState('Londrina');
+  const [leadsFound, setLeadsFound] = useState<number | null>(null);
+
+  // Etapa 02
   const [projectName, setProjectName] = useState(
     String(initialAny.name ?? initialAny.project_name ?? ''),
   );
-  const [clientName, setClientName] = useState(
-    String(initialAny.client_name ?? ''),
-  );
-  const [whatsappNumber, setWhatsappNumber] = useState(
+  const [clientName, setClientName] = useState(String(initialAny.client_name ?? ''));
+  const [primaryColorId, setPrimaryColorId] = useState('verde-folha');
+  const [secondaryColorId, setSecondaryColorId] = useState('azul-marinho');
+  const [address, setAddress] = useState(String(initialAny.address ?? ''));
+  const [phone, setPhone] = useState(
     String(initialAny.whatsapp ?? initialAny.phone ?? ''),
   );
-  const [siteUrl, setSiteUrl] = useState(
+  const [currentSiteUrl, setCurrentSiteUrl] = useState(
     String(initialAny.site_url ?? initialAny.preview_url ?? ''),
-  );
-  const [niche, setNiche] = useState(
-    String(initialAny.niche ?? NICHES[0].id),
-  );
-  const [primaryColorId, setPrimaryColorId] = useState(
-    String(initialAny.primary_color_id ?? PALETTE_OPTIONS[0].id),
-  );
-  const [secondaryColorId, setSecondaryColorId] = useState(
-    String(initialAny.secondary_color_id ?? PALETTE_OPTIONS[1].id),
   );
   const [offerSummary, setOfferSummary] = useState(
     String(initialAny.offer_summary ?? ''),
   );
-  const [whatsappMessage, setWhatsappMessage] = useState(
-    String(
-      initialAny.whatsapp_message ??
-        'Olá! Montei uma proposta visual para o seu negócio e queria te mostrar como fica na prática.',
-    ),
-  );
-  const [includeSiteLinkInWhatsapp, setIncludeSiteLinkInWhatsapp] = useState(
-    Boolean(initialAny.include_site_link ?? true),
-  );
 
+  // Etapa 03
+  const [sendHighReady, setSendHighReady] = useState(false);
+  const [readyLink, setReadyLink] = useState('');
+  const [language, setLanguage] = useState('Português (Brasil)');
+  const [translating, setTranslating] = useState(false);
+  const [translationError, setTranslationError] = useState<string | null>(null);
+  const [translatedScript, setTranslatedScript] = useState<Record<string, string>>({});
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Terminal
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [compiledPrompt, setCompiledPrompt] = useState('');
-  const [copiedMsg, setCopiedMsg] = useState(false);
+
+  const filteredNiches = useMemo(() => {
+    const q = searchNiche.trim().toLowerCase();
+    if (!q) return niches;
+    return niches.filter((item) => item.label.toLowerCase().includes(q));
+  }, [niches, searchNiche]);
+
+  const primaryPalette =
+    EXTENDED_PALETTES.find((p) => p.id === primaryColorId) ?? EXTENDED_PALETTES[0];
+  const secondaryPalette =
+    EXTENDED_PALETTES.find((p) => p.id === secondaryColorId) ?? EXTENDED_PALETTES[1];
 
   const currentStep = STEPS[stepIndex];
+  const ringDeg = Math.round((currentStep.percent / 100) * 360);
 
-  const draft: WizardDraft = useMemo(
-    () => ({
-      id: initialProject?.id,
-      projectName,
-      clientName,
-      whatsappNumber,
-      siteUrl,
-      niche,
-      primaryColorId,
-      secondaryColorId,
-      offerSummary,
-      whatsappMessage,
-      includeSiteLinkInWhatsapp,
-    }),
-    [
-      initialProject?.id,
-      projectName,
-      clientName,
-      whatsappNumber,
-      siteUrl,
-      niche,
-      primaryColorId,
-      secondaryColorId,
-      offerSummary,
-      whatsappMessage,
-      includeSiteLinkInWhatsapp,
-    ],
+  const baseBlocks = useMemo(() => {
+    const empresa = projectName.trim() || 'seu negócio';
+    const segmento = (niche || 'contabilidade').toLowerCase();
+    const cidadeTxt = city.trim() || 'sua cidade';
+    const linkValue = (readyLink || currentSiteUrl).trim();
+    const extraLink = sendHighReady && linkValue ? `\n\nLink: ${linkValue}` : '';
+
+    return [
+      {
+        key: '1',
+        title: '1. Abertura',
+        hint: 'Quebra o gelo com contexto',
+        text: `Olá! Tudo bem? Falo com o responsável pela ${empresa}?${extraLink}`,
+      },
+      {
+        key: '2',
+        title: '2. Apresentação',
+        hint: 'Quem é você e o que faz',
+        text: `Meu nome é ${clientName.trim() || '[Seu Nome]'} e trabalho criando sites de alta conversão para empresas do segmento de ${segmento} aqui em ${cidadeTxt}.${extraLink}`,
+      },
+      {
+        key: '3',
+        title: '3. Diagnóstico',
+        hint: 'Mostra onde o cliente perde',
+        text: `Analisei rapidamente a presença digital de ${empresa} e identifiquei pontos importantes que estão fazendo a empresa perder clientes todos os dias para a concorrência.${extraLink}`,
+      },
+      {
+        key: '4',
+        title: '4. Proposta de valor',
+        hint: 'O que resolve para o negócio',
+        text: `Preparei uma proposta exclusiva de site profissional pensada especificamente para ${empresa}, com foco em captação de clientes pelo Google e WhatsApp.${extraLink}`,
+      },
+      {
+        key: '5',
+        title: '5. Fechamento',
+        hint: 'Chamada para ação direta',
+        text: `Já deixei uma prévia do projeto pronta para você visualizar. Posso te enviar agora mesmo para agendarmos uma conversa?${extraLink}`,
+      },
+    ];
+  }, [projectName, niche, city, clientName, sendHighReady, readyLink, currentSiteUrl]);
+
+  const fullWhatsappMessage = useMemo(
+    () =>
+      baseBlocks
+        .map((block) => translatedScript[block.key] ?? block.text)
+        .join('\n\n'),
+    [baseBlocks, translatedScript],
   );
 
-  const finalWhatsappText = useMemo(() => {
-    const cleanUrl = siteUrl.trim();
-    if (!includeSiteLinkInWhatsapp || !cleanUrl) return whatsappMessage;
-    return `${whatsappMessage}\n\nLink do site: ${cleanUrl}`;
-  }, [whatsappMessage, includeSiteLinkInWhatsapp, siteUrl]);
-
-  const handleOpenTerminal = () => {
-    const prompt = buildPrompt(draft);
-    setCompiledPrompt(prompt);
-    setTerminalOpen(true);
+  const handleTranslate = () => {
+    setTranslating(true);
+    setTranslationError(null);
+    window.setTimeout(() => {
+      setTranslating(false);
+      if (language === 'Português (Brasil)') {
+        setTranslatedScript({});
+        return;
+      }
+      setTranslationError(
+        'Não foi possível traduzir a abordagem. Tente novamente mais tarde.',
+      );
+    }, 650);
   };
 
-  const handleCopyWhatsapp = () => {
-    if (!finalWhatsappText) return;
-    void navigator.clipboard?.writeText(finalWhatsappText).catch(() => {});
-    setCopiedMsg(true);
-    window.setTimeout(() => setCopiedMsg(false), 2500);
+  const copyBlock = (key: string, text: string) => {
+    void navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey(null), 1800);
   };
 
-  const handleSendWhatsapp = () => {
-    const digits = whatsappNumber.replace(/\D/g, '');
-    const encoded = encodeURIComponent(finalWhatsappText);
+  const openWhatsapp = (text: string) => {
+    const digits = phone.replace(/\D/g, '');
+    const encoded = encodeURIComponent(text);
     const url = digits
       ? `https://wa.me/${digits}?text=${encoded}`
       : `https://wa.me/?text=${encoded}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  return (
-    <div className="space-y-5">
-      <div className="relative rounded-2xl border border-white/10 bg-[#07070a]/95 p-4 sm:p-5 overflow-hidden">
-        <div className="flex items-center justify-between gap-4 mb-3">
-          <div>
-            <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-400">
-              Etapa {currentStep.code} · {currentStep.title}
-            </p>
-            <h1 className="text-lg sm:text-xl font-bold text-white mt-0.5">
-              {initialProject ? 'Editar Projeto' : 'Novo Projeto'}
-            </h1>
-          </div>
-          <div className="text-right">
-            <span className="font-mono text-xl font-bold text-white tabular-nums">
-              {currentStep.percent}%
-            </span>
-          </div>
+  const handleOpenTerminal = () => {
+    const prompt = buildPrompt({
+      id: initialProject?.id,
+      projectType,
+      niche: niche || 'Contabilidade',
+      prospectMode,
+      country,
+      state: stateRegion,
+      city,
+      projectName,
+      clientName,
+      primaryColorId,
+      secondaryColorId,
+      address,
+      phone,
+      currentSiteUrl,
+      sendHighReady,
+      readyLink: (readyLink || currentSiteUrl).trim(),
+      language,
+      translatedScript,
+      offerSummary,
+    });
+    setCompiledPrompt(prompt);
+    setTerminalOpen(true);
+  };
+
+  if (!started) {
+    return (
+      <div className="space-y-5">
+        <div className="rounded-xl border border-white/10 bg-[#09090d] px-4 py-3 flex items-center justify-between text-xs">
+          <span className="font-semibold text-white">Criação de Sites</span>
+          <span className="text-zinc-500 font-mono">1 de janeiro de 2027</span>
         </div>
 
-        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden mb-4">
-          <div
-            className="h-full bg-white transition-all duration-300"
-            style={{ width: `${currentStep.percent}%` }}
-          />
+        <div className="text-center py-4 space-y-1.5">
+          <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            O que vamos criar hoje?
+          </h1>
+          <p className="text-xs sm:text-sm text-zinc-400">
+            Escolha o tipo de projeto. O processo seguinte — nicho, leads, negócio e abordagem — é o mesmo nos dois.
+          </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          {STEPS.map((st, idx) => {
-            const active = idx === stepIndex;
-            const done = idx < stepIndex;
-            return (
-              <button
-                key={st.code}
-                type="button"
-                onClick={() => setStepIndex(idx)}
-                className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-colors ${
-                  active
-                    ? 'bg-white text-zinc-950 border-white font-semibold'
-                    : done
-                      ? 'bg-white/[0.06] text-white border-white/20'
-                      : 'bg-[#0b0b0f] text-zinc-400 border-white/10 hover:text-white'
-                }`}
-              >
-                <span className="font-mono text-xs">{st.code}</span>
-                <span className="text-[11px] truncate ml-2 hidden sm:inline">
-                  {st.title}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl mx-auto">
+          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-6 flex flex-col justify-between space-y-6 hover:border-white/25 transition-colors">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl border border-white/15 bg-white/[0.04] flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-[10px] font-mono uppercase tracking-[0.14em] px-2.5 py-1 rounded border border-white/10 text-zinc-400">
+                  LANDING PAGE
                 </span>
-                {done && <Check className="w-3.5 h-3.5 shrink-0" />}
-              </button>
-            );
-          })}
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-white">Site</h2>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Página profissional para captar clientes, mostrar serviços e converter visitantes em vendas reais.
+                </p>
+              </div>
+              <ul className="space-y-1.5 text-xs text-zinc-300">
+                <li>• Web e seções de conversão</li>
+                <li>• WhatsApp integrado</li>
+                <li>• SEO local pronto</li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setProjectType('site');
+                setStepIndex(0);
+                setStarted(true);
+              }}
+              className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-sm font-semibold text-white hover:bg-white hover:text-zinc-950 transition-colors"
+            >
+              <span>Continuar</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-6 flex flex-col justify-between space-y-6 hover:border-white/25 transition-colors">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl border border-white/15 bg-white/[0.04] flex items-center justify-center">
+                  <Smartphone className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-[10px] font-mono uppercase tracking-[0.14em] px-2.5 py-1 rounded border border-white/10 text-zinc-400">
+                  MOBILE / PWA
+                </span>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-white">App</h2>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Aplicativo instalável no celular para delivery, cardápio digital ou agendamento de horários 24h.
+                </p>
+              </div>
+              <ul className="space-y-1.5 text-xs text-zinc-300">
+                <li>• Instalável no celular</li>
+                <li>• Carrinho ou agenda</li>
+                <li>• Sem comissão de marketplace</li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setProjectType('app');
+                setStepIndex(0);
+                setStarted(true);
+              }}
+              className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-sm font-semibold text-white hover:bg-white hover:text-zinc-950 transition-colors"
+            >
+              <span>Continuar</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
+    );
+  }
 
-      {stepIndex === 0 && (
-        <div className="space-y-4">
-          <NicheGridBlock
-            stepNumber="01"
-            niches={NICHES}
-            selectedNiche={niche}
-            onSelect={setNiche}
-          />
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-white/10 bg-[#09090d] px-4 py-3 flex items-center justify-between text-xs">
+        <span className="font-semibold text-white">
+          Criação de {projectType === 'app' ? 'Apps' : 'Sites'}
+        </span>
+        <span className="text-zinc-500 font-mono">1 de janeiro de 2027</span>
+      </div>
 
-          <div className="relative rounded-2xl border border-white/10 bg-[#07070a]/95 p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <label className="space-y-1.5">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
-                Nome do projeto
-              </span>
-              <input
-                type="text"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="Ex: Pizzaria Dom Pedro"
-                className="w-full rounded-xl bg-[#0c0c10] border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white/30"
-              />
-            </label>
-
-            <label className="space-y-1.5">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
-                Nome do cliente
-              </span>
-              <input
-                type="text"
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                placeholder="Ex: João Silva"
-                className="w-full rounded-xl bg-[#0c0c10] border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white/30"
-              />
-            </label>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <aside className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#07070b] p-5 space-y-5">
+          <div className="flex items-center gap-4">
+            <div
+              className="w-16 h-16 rounded-full p-[3px] shrink-0"
+              style={{
+                background: `conic-gradient(#ffffff ${ringDeg}deg, rgba(255,255,255,0.12) ${ringDeg}deg)`,
+              }}
+            >
+              <div className="w-full h-full rounded-full bg-[#07070b] flex flex-col items-center justify-center">
+                <span className="font-mono text-xs font-bold text-white tabular-nums">
+                  {currentStep.percent}%
+                </span>
+                <span className="text-[9px] text-zinc-500">{currentStep.num} de 3</span>
+              </div>
+            </div>
+            <div>
+              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-500">
+                SITE-BUILDER
+              </p>
+              <h2 className="text-base font-bold text-white">
+                Criando um {projectType === 'app' ? 'App' : 'Site'}
+              </h2>
+            </div>
           </div>
-        </div>
-      )}
 
-      {stepIndex === 1 && (
-        <div className="relative rounded-2xl border border-white/10 bg-[#07070a]/95 p-5 space-y-4 overflow-hidden">
+          <div className="space-y-1.5">
+            {STEPS.map((st, idx) => {
+              const active = idx === stepIndex;
+              return (
+                <button
+                  key={st.code}
+                  type="button"
+                  onClick={() => setStepIndex(idx)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
+                    active
+                      ? 'bg-white/[0.08] border-white/25 text-white'
+                      : 'bg-[#0b0b10] border-white/[0.05] text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <div>
+                    <span className="block text-[9px] font-mono uppercase tracking-[0.14em] text-zinc-500">
+                      ETAPA {st.num}
+                    </span>
+                    <span className="text-xs font-semibold">{st.label}</span>
+                    <span className="block text-[10px] text-zinc-500">{st.sub}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setStarted(false)}
+            className="w-full py-2.5 rounded-xl border border-white/12 text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-200 hover:bg-white/[0.06]"
+          >
+            TROCAR TIPO
+          </button>
+
+          <div className="border-t border-white/[0.07] pt-4 space-y-2 text-xs">
+            <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-500">
+              SEU RESUMO
+            </p>
+            <div className="flex justify-between gap-2">
+              <span className="text-zinc-500">Nicho</span>
+              <span className="text-zinc-200 truncate">{niche || '—'}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-zinc-500">Nome</span>
+              <span className="text-zinc-200 truncate">{projectName || '—'}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-zinc-500">Cidade</span>
+              <span className="text-zinc-200 truncate">{city || '—'}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-zinc-500">Paleta</span>
+              <span className="inline-flex items-center gap-1.5 text-zinc-200">
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-white/20"
+                  style={{ backgroundColor: primaryPalette.hex }}
+                />
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-white/20"
+                  style={{ backgroundColor: secondaryPalette.hex }}
+                />
+                <span className="text-[11px]">Padrão</span>
+              </span>
+            </div>
+          </div>
+        </aside>
+
+        <section className="lg:col-span-8 relative rounded-2xl border border-white/10 bg-[#07070b] p-5 sm:p-6 overflow-hidden min-h-[580px] flex flex-col justify-between">
           <span className="nexo-step-watermark" aria-hidden="true">
-            02
+            {currentStep.code}
           </span>
 
-          <div className="relative z-10 space-y-4">
-            <PalettePicker
-              primaryId={primaryColorId}
-              secondaryId={secondaryColorId}
-              onChangePrimary={setPrimaryColorId}
-              onChangeSecondary={setSecondaryColorId}
-            />
+          <div className="relative z-10 space-y-5">
+            {stepIndex === 0 && !nicheConfirmed && (
+              <>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h1 className="text-2xl font-bold text-white">Qual é o seu negócio?</h1>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Escolha o nicho que melhor representa o que você faz.
+                    </p>
+                  </div>
+                  <span className="text-xs font-mono text-zinc-400">
+                    {filteredNiches.length} nichos
+                  </span>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <label className="space-y-1.5">
-                <span className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
-                  WhatsApp do cliente
-                </span>
-                <input
-                  type="text"
-                  value={whatsappNumber}
-                  onChange={(e) => setWhatsappNumber(e.target.value)}
-                  placeholder="5543999999999"
-                  className="w-full rounded-xl bg-[#0c0c10] border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white/30"
-                />
-              </label>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchNiche}
+                    onChange={(e) => setSearchNiche(e.target.value)}
+                    placeholder="Buscar nicho... (ex: barbearia, pizzaria, advocacia)"
+                    className="w-full rounded-xl bg-[#0c0c11] border border-white/12 pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-white/30"
+                  />
+                </div>
 
-              <label className="space-y-1.5">
-                <span className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
-                  Link do site / prévia
-                </span>
-                <input
-                  type="url"
-                  value={siteUrl}
-                  onChange={(e) => setSiteUrl(e.target.value)}
-                  placeholder="https://seusite.vercel.app"
-                  className="w-full rounded-xl bg-[#0c0c10] border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white/30"
-                />
-              </label>
+                <div className="max-h-[380px] overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {filteredNiches.map((item) => {
+                    const selected = niche === item.label;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-selected={selected}
+                        onClick={() => {
+                          setNiche(item.label);
+                          setNicheConfirmed(true);
+                        }}
+                        className="nexo-niche-card p-3.5 text-left min-h-[82px] flex items-end"
+                      >
+                        <span className="text-xs font-medium text-white leading-snug">
+                          {item.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {stepIndex === 0 && nicheConfirmed && (
+              <>
+                <div>
+                  <h1 className="text-2xl font-bold text-white">Qual é o seu negócio?</h1>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Nicho selecionado. Agora busque seus leads abaixo.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-white/12 bg-[#0b0b10] p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase text-zinc-500">
+                      NICHO SELECIONADO
+                    </span>
+                    <p className="text-base font-bold text-white">{niche}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNicheConfirmed(false)}
+                    className="px-3 py-1.5 rounded-lg border border-white/15 text-xs text-zinc-200 hover:bg-white/[0.06]"
+                  >
+                    TROCAR
+                  </button>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-bold text-white">
+                        Encontre seus clientes
+                      </h2>
+                      <p className="text-xs text-zinc-400">
+                        Negócios do nicho selecionado.
+                      </p>
+                    </div>
+                    <div className="inline-flex rounded-lg border border-white/12 p-0.5 bg-[#060609]">
+                      <button
+                        type="button"
+                        onClick={() => setProspectMode('smart')}
+                        className={`px-3 py-1.5 rounded-md text-xs font-medium ${
+                          prospectMode === 'smart'
+                            ? 'bg-white text-zinc-950 font-semibold'
+                            : 'text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        Prospecção inteligente
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setProspectMode('maps')}
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium ${
+                          prospectMode === 'maps'
+                            ? 'bg-white text-zinc-950 font-semibold'
+                            : 'text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        <MapPin className="w-3.5 h-3.5" />
+                        Google Maps
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="space-y-1">
+                      <span className="text-[10px] font-mono uppercase text-zinc-400">
+                        PAÍS
+                      </span>
+                      <select
+                        value={country}
+                        onChange={(e) => {
+                          const nextCountry = e.target.value;
+                          setCountry(nextCountry);
+                          const nextStates = STATES_BY_COUNTRY[nextCountry] ?? [];
+                          const firstState = nextStates[0] ?? '';
+                          setStateRegion(firstState);
+                          setCity((CITIES_BY_STATE[firstState] ?? [])[0] ?? '');
+                        }}
+                        className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                      >
+                        {COUNTRIES.map((c) => (
+                          <option key={c} value={c} className="bg-[#09090d]">
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[10px] font-mono uppercase text-zinc-400">
+                        ESTADO / REGIÃO
+                      </span>
+                      <select
+                        value={stateRegion}
+                        onChange={(e) => {
+                          const nextState = e.target.value;
+                          setStateRegion(nextState);
+                          setCity((CITIES_BY_STATE[nextState] ?? [])[0] ?? '');
+                        }}
+                        className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                      >
+                        {(STATES_BY_COUNTRY[country] ?? []).map((st) => (
+                          <option key={st} value={st} className="bg-[#09090d]">
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[10px] font-mono uppercase text-zinc-400">
+                        CIDADE
+                      </span>
+                      <select
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                      >
+                        {(CITIES_BY_STATE[stateRegion] ?? [city]).map((ct) => (
+                          <option key={ct} value={ct} className="bg-[#09090d]">
+                            {ct}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <div className="flex items-end gap-2">
+                      <a
+                        href={`https://www.google.com/maps/search/${encodeURIComponent(
+                          `${niche} em ${city} ${stateRegion}`,
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-white/12 bg-[#050508] text-xs text-zinc-200 hover:bg-white/[0.06]"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Abrir no Google Maps
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setLeadsFound(18)}
+                        className="px-4 py-2 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200"
+                      >
+                        Buscar Leads
+                      </button>
+                    </div>
+                  </div>
+
+                  {leadsFound !== null && (
+                    <p className="text-xs text-emerald-300">
+                      {leadsFound} leads encontrados para {niche} em {city}.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+
+            {stepIndex === 1 && (
+              <>
+                <div>
+                  <h1 className="text-2xl font-bold text-white">Conte sobre o seu negócio</h1>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Preencha os dados abaixo para gerar um site sob medida.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-4">
+                  <p className="text-xs font-semibold text-white">Identidade</p>
+                  <label className="block space-y-1">
+                    <span className="text-[10px] font-mono uppercase text-zinc-400">
+                      NOME DO SITE
+                    </span>
+                    <input
+                      type="text"
+                      value={projectName}
+                      onChange={(e) => setProjectName(e.target.value)}
+                      placeholder="Ex: Forno & Massa"
+                      className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                    />
+                  </label>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold text-white">Identidade visual</p>
+                    <p className="text-[11px] text-zinc-400">
+                      Escolha as duas cores principais da marca.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="space-y-1">
+                      <span className="text-[10px] font-mono uppercase text-zinc-400">
+                        COR PRINCIPAL
+                      </span>
+                      <div className="flex items-center rounded-lg bg-[#050508] border border-white/12 px-3 py-2">
+                        <span
+                          className="w-3.5 h-3.5 rounded-full mr-2 shrink-0 border border-white/20"
+                          style={{ backgroundColor: primaryPalette.hex }}
+                        />
+                        <select
+                          value={primaryColorId}
+                          onChange={(e) => setPrimaryColorId(e.target.value)}
+                          className="w-full bg-transparent text-xs text-white focus:outline-none"
+                        >
+                          {EXTENDED_PALETTES.map((p) => (
+                            <option key={p.id} value={p.id} className="bg-[#09090d]">
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[10px] font-mono uppercase text-zinc-400">
+                        COR SECUNDÁRIA
+                      </span>
+                      <div className="flex items-center rounded-lg bg-[#050508] border border-white/12 px-3 py-2">
+                        <span
+                          className="w-3.5 h-3.5 rounded-full mr-2 shrink-0 border border-white/20"
+                          style={{ backgroundColor: secondaryPalette.hex }}
+                        />
+                        <select
+                          value={secondaryColorId}
+                          onChange={(e) => setSecondaryColorId(e.target.value)}
+                          className="w-full bg-transparent text-xs text-white focus:outline-none"
+                        >
+                          {EXTENDED_PALETTES.map((p) => (
+                            <option key={p.id} value={p.id} className="bg-[#09090d]">
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="block text-[10px] font-mono uppercase text-zinc-500">
+                      PRÉ-VISUALIZAÇÃO DA PALETA
+                    </span>
+                    <div className="h-9 rounded-lg overflow-hidden border border-white/12 grid grid-cols-2">
+                      <div style={{ backgroundColor: primaryPalette.hex }} />
+                      <div style={{ backgroundColor: secondaryPalette.hex }} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold text-white">
+                      Contato e localização
+                    </p>
+                    <p className="text-[11px] text-zinc-400">
+                      Como os clientes encontram e falam com você.
+                    </p>
+                  </div>
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Ex: Rua das Flores, 123 - Centro, São Paulo"
+                    className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="(11) 99999-9999"
+                      className="rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      type="url"
+                      value={currentSiteUrl}
+                      onChange={(e) => setCurrentSiteUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    placeholder="Seu nome para assinatura (opcional)"
+                    className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                  />
+                  <textarea
+                    rows={2}
+                    value={offerSummary}
+                    onChange={(e) => setOfferSummary(e.target.value)}
+                    placeholder="Observações extras para o prompt..."
+                    className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              </>
+            )}
+
+            {stepIndex === 2 && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-2xl font-bold text-white">
+                      Sua abordagem profissional
+                    </h1>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Geramos um script de pré-venda dividido em blocos estratégicos. Use por etapas completo ou copie por etapas.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openWhatsapp(fullWhatsappMessage)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    Abrir no WhatsApp
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-white/10 bg-[#0b0b10] p-3 text-xs">
+                  <div>
+                    <span className="block text-[9px] font-mono text-zinc-500">
+                      EMPRESA
+                    </span>
+                    <span className="text-white truncate block">
+                      {projectName.trim() || '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[9px] font-mono text-zinc-500">
+                      NICHO
+                    </span>
+                    <span className="text-white truncate block">{niche || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[9px] font-mono text-zinc-500">
+                      CIDADE
+                    </span>
+                    <span className="text-white truncate block">
+                      {city.trim() || '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[9px] font-mono text-zinc-500">
+                      OBJETIVO
+                    </span>
+                    <span className="text-white truncate block">Agendar conversa</span>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-white">
+                        Enviar mensagem junto com o link do site
+                      </p>
+                      <p className="text-[11px] text-zinc-400">
+                        Anexa a URL informada na etapa 02 ao final da mensagem do WhatsApp.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={sendHighReady}
+                      onClick={() => setSendHighReady((prev) => !prev)}
+                      className={`w-11 h-6 rounded-full p-0.5 transition-colors ${
+                        sendHighReady ? 'bg-white' : 'bg-white/15'
+                      }`}
+                    >
+                      <span
+                        className={`block w-5 h-5 rounded-full transition-transform ${
+                          sendHighReady
+                            ? 'translate-x-5 bg-zinc-950'
+                            : 'translate-x-0 bg-zinc-300'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {sendHighReady && (
+                    <input
+                      type="url"
+                      value={readyLink || currentSiteUrl}
+                      onChange={(e) => setReadyLink(e.target.value)}
+                      placeholder="https://link-do-site-pronto.vercel.app"
+                      className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                    />
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#0b0b10] p-3">
+                  <Languages className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <select
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    className="rounded-lg bg-[#050508] border border-white/12 px-3 py-1.5 text-xs text-white"
+                  >
+                    {LANGUAGES.map((lang) => (
+                      <option key={lang} value={lang} className="bg-[#09090d]">
+                        {lang}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={translating}
+                    onClick={handleTranslate}
+                    className="px-3.5 py-1.5 rounded-lg border border-white/15 text-xs font-medium text-white hover:bg-white/[0.06] disabled:opacity-50"
+                  >
+                    {translating ? 'Traduzindo...' : 'Traduzir'}
+                  </button>
+                  {translationError && (
+                    <span className="text-[11px] text-amber-300">{translationError}</span>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  {baseBlocks.map((block) => {
+                    const text = translatedScript[block.key] ?? block.text;
+                    return (
+                      <div
+                        key={block.key}
+                        className="rounded-xl border border-white/10 bg-[#0b0b10] p-3.5 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span className="text-xs font-semibold text-white">
+                              {block.title}
+                            </span>
+                            <span className="text-[11px] text-zinc-500 ml-2">
+                              {block.hint}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => copyBlock(block.key, text)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-white/10 text-[11px] text-zinc-300 hover:text-white"
+                            >
+                              {copiedKey === block.key ? (
+                                <Check className="w-3 h-3 text-emerald-400" />
+                              ) : (
+                                <Copy className="w-3 h-3" />
+                              )}
+                              {copiedKey === block.key ? 'Copiado' : 'Copiar'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openWhatsapp(text)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-white/10 text-[11px] text-zinc-300 hover:text-white"
+                            >
+                              <Send className="w-3 h-3" />
+                              WhatsApp
+                            </button>
+                          </div>
+                        </div>
+                        <p className="text-xs text-zinc-300 whitespace-pre-line">
+                          {text}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-xl border border-amber-400/20 bg-amber-500/[0.05] p-3.5 flex items-start gap-2.5">
+                  <Lightbulb className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                  <p className="text-xs text-zinc-300">
+                    <strong className="text-white">Dica de ouro:</strong> envie os blocos em ordem e só cole o link do site quando o lead responder à abertura.
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="relative z-10 mt-6 pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={stepIndex === 0 && !nicheConfirmed}
+                onClick={() => {
+                  if (stepIndex === 0 && nicheConfirmed) {
+                    setNicheConfirmed(false);
+                    return;
+                  }
+                  setStepIndex((i) => Math.max(0, i - 1));
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-white/10 text-xs text-zinc-300 disabled:opacity-35 hover:text-white"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Voltar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStepIndex(0);
+                  setNicheConfirmed(false);
+                  setLeadsFound(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs text-zinc-500 hover:text-zinc-200"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reiniciar
+              </button>
             </div>
 
-            <label className="block space-y-1.5">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
-                Resumo da oferta e diferenciais
-              </span>
-              <textarea
-                rows={3}
-                value={offerSummary}
-                onChange={(e) => setOfferSummary(e.target.value)}
-                placeholder="Descreva serviços, diferenciais e chamada principal..."
-                className="w-full rounded-xl bg-[#0c0c10] border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white/30"
-              />
-            </label>
-          </div>
-        </div>
-      )}
-
-      {stepIndex === 2 && (
-        <div className="relative rounded-2xl border border-white/10 bg-[#07070a]/95 p-5 space-y-4 overflow-hidden">
-          <span className="nexo-step-watermark" aria-hidden="true">
-            03
-          </span>
-
-          <div className="relative z-10 space-y-4">
-            <label className="block space-y-1.5">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
-                Mensagem de abordagem (WhatsApp)
-              </span>
-              <textarea
-                rows={3}
-                value={whatsappMessage}
-                onChange={(e) => setWhatsappMessage(e.target.value)}
-                className="w-full rounded-xl bg-[#0c0c10] border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white/30"
-              />
-            </label>
-
-            <WhatsappShareBlock
-              message={whatsappMessage}
-              siteUrl={siteUrl}
-              includeSiteLink={includeSiteLinkInWhatsapp}
-              onToggleIncludeSiteLink={setIncludeSiteLinkInWhatsapp}
-            />
-
-            <div className="flex flex-wrap items-center gap-2.5">
+            {stepIndex < STEPS.length - 1 ? (
               <button
                 type="button"
-                onClick={handleCopyWhatsapp}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/15 bg-white/[0.05] text-xs font-medium text-white hover:bg-white/[0.1]"
+                onClick={() => setStepIndex((i) => Math.min(STEPS.length - 1, i + 1))}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200"
               >
-                <Copy className="w-3.5 h-3.5" />
-                {copiedMsg ? 'Mensagem copiada' : 'Copiar mensagem com link'}
+                Avançar
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
-
-              <button
-                type="button"
-                onClick={handleSendWhatsapp}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/15 bg-white/[0.05] text-xs font-medium text-white hover:bg-white/[0.1]"
-              >
-                <Send className="w-3.5 h-3.5" />
-                Abrir no WhatsApp
-              </button>
-
+            ) : (
               <button
                 type="button"
                 onClick={handleOpenTerminal}
-                className="nexo-border-shimmer ml-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200"
+                className="nexo-border-shimmer inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Gerar & Finalizar no Terminal
+                Agora sim — gerar o site com IA
               </button>
-            </div>
+            )}
           </div>
-        </div>
-      )}
-
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          disabled={stepIndex === 0}
-          onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/10 text-xs text-zinc-300 disabled:opacity-40 hover:text-white"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Voltar
-        </button>
-
-        {stepIndex < STEPS.length - 1 ? (
-          <button
-            type="button"
-            onClick={() => setStepIndex((prev) => Math.min(STEPS.length - 1, prev + 1))}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200"
-          >
-            Próxima etapa
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleOpenTerminal}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200"
-          >
-            <Sparkles className="w-4 h-4" />
-            Compilar prompt
-          </button>
-        )}
+        </section>
       </div>
 
       <TerminalModal

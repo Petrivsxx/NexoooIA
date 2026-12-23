@@ -38,6 +38,13 @@ interface GoogleMapsLeadsPanelProps {
   googleMapsUrl: string;
 }
 
+interface LeadChannels {
+  hasWhatsApp: boolean;
+  hasInstagram: boolean;
+  whatsappUrl?: string;
+  instagramUrl?: string;
+}
+
 const REGION_CODE_MAP: Record<string, string> = {
   Brasil: 'BR',
   Portugal: 'PT',
@@ -73,6 +80,63 @@ const PLACE_FIELDS = [
   'primaryTypeDisplayName',
   'businessStatus',
 ];
+
+function extractInstagramUrl(lead: LocalLead): string | undefined {
+  const anyLead = lead as unknown as Record<string, unknown>;
+  const direct =
+    (typeof anyLead.instagramUrl === 'string' && anyLead.instagramUrl) ||
+    (typeof anyLead.instagram === 'string' && anyLead.instagram) ||
+    '';
+  if (direct) {
+    return direct.startsWith('http')
+      ? direct
+      : `https://instagram.com/${direct.replace(/^@/, '')}`;
+  }
+  const text = `${lead.name} ${lead.address} ${lead.website ?? ''}`;
+  const match = text.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+  return match ? `https://instagram.com/${match[1]}` : undefined;
+}
+
+function extractWhatsAppUrl(lead: LocalLead): string | undefined {
+  const anyLead = lead as unknown as Record<string, unknown>;
+  const direct =
+    (typeof anyLead.whatsappUrl === 'string' && anyLead.whatsappUrl) ||
+    (typeof anyLead.whatsapp === 'string' && anyLead.whatsapp) ||
+    '';
+  if (direct) return direct;
+
+  const digits = (lead.phone ?? '').replace(/\D/g, '');
+  if (digits.length < 10) return undefined;
+  const withCountry = digits.startsWith('55') ? digits : `55${digits}`;
+  return `https://wa.me/${withCountry}`;
+}
+
+function resolveLeadChannels(lead: LocalLead): LeadChannels {
+  const raw = getLeadChannels(lead) as unknown;
+
+  if (Array.isArray(raw)) {
+    const lower = raw.map((x) => String(x).toLowerCase());
+    const whatsappUrl = extractWhatsAppUrl(lead);
+    const instagramUrl = extractInstagramUrl(lead);
+    return {
+      hasWhatsApp: lower.some((x) => x.includes('whatsapp')) || Boolean(whatsappUrl),
+      hasInstagram: lower.some((x) => x.includes('instagram')) || Boolean(instagramUrl),
+      whatsappUrl,
+      instagramUrl,
+    };
+  }
+
+  const obj = (raw ?? {}) as Partial<LeadChannels>;
+  const whatsappUrl = obj.whatsappUrl ?? extractWhatsAppUrl(lead);
+  const instagramUrl = obj.instagramUrl ?? extractInstagramUrl(lead);
+
+  return {
+    hasWhatsApp: Boolean(obj.hasWhatsApp ?? whatsappUrl),
+    hasInstagram: Boolean(obj.hasInstagram ?? instagramUrl),
+    whatsappUrl,
+    instagramUrl,
+  };
+}
 
 function mapPlaceToLead(place: PlaceItem, fallbackNiche: string): LocalLead {
   const lat = typeof place.location?.lat === 'function' ? place.location.lat() : undefined;
@@ -147,7 +211,6 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
   const [showMap, setShowMap] = useState(false);
   const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
 
-  // Strict qualification always enforced even for pre-existing state
   const qualifiedLeads = useMemo(
     () => leads.filter((l) => isQualifiedLeadWithoutWebsite(l)),
     [leads],
@@ -165,7 +228,7 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
       (l): l is LocalLead & { lat: number; lng: number } =>
         typeof l.lat === 'number' && typeof l.lng === 'number',
     );
-    return first ? { lat: first.lat, lng: first.lng } : { lat: -23.55052, lng: -46.633308 };
+    return first ? { lat: first.lat, lng: first.lng } : { lat: -23.304452, lng: -51.169582 };
   }, [qualifiedLeads]);
 
   const locationLabel = useMemo(
@@ -211,7 +274,6 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
         }
       };
 
-      // Primary query (Places API New — maxResultCount: 20)
       const firstResult = await placesLib.Place.searchByText({
         textQuery: primaryQuery,
         fields: PLACE_FIELDS,
@@ -223,7 +285,6 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
 
       let filtered = scannedLeads.filter((l) => isQualifiedLeadWithoutWebsite(l));
 
-      // Smart second query when fewer than 10 qualified businesses were found
       if (filtered.length < 10) {
         const secondaryParts = [
           niche.trim(),
@@ -271,7 +332,6 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Strict Filter Notice */}
       <div className="flex items-start gap-2.5 rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] px-3.5 py-2.5 text-[11px] text-emerald-200/90">
         <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
         <span>
@@ -282,7 +342,6 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
         </span>
       </div>
 
-      {/* Action Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -337,7 +396,6 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
         )}
       </div>
 
-      {/* Error State */}
       {errorMsg && (
         <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
@@ -345,7 +403,6 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
         </div>
       )}
 
-      {/* Optional Interactive Map View */}
       {showMap && qualifiedLeads.length > 0 && (
         <div className="h-72 w-full rounded-xl overflow-hidden border border-white/[0.1] bg-[#050507]">
           <GoogleMap
@@ -392,7 +449,6 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
         </div>
       )}
 
-      {/* Results List */}
       {qualifiedLeads.length > 0 ? (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 px-0.5">
@@ -407,119 +463,130 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
               )}
             </span>
             <span className="text-[10px] font-mono text-zinc-500">
-              Clique em uma empresa para preencher a Etapa 2
+              Clique em uma linha para preencher a Etapa 2
             </span>
           </div>
 
-          <div className="border border-white/[0.08] rounded-xl divide-y divide-white/[0.06] overflow-hidden max-h-[420px] overflow-y-auto">
-            {qualifiedLeads.map((lead) => {
-              const selected = selectedLeadId === lead.id;
-              const channels = getLeadChannels(lead);
+          <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#050507]">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-white/[0.08] bg-white/[0.03] text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                  <th className="px-4 py-3">Empresa</th>
+                  <th className="px-4 py-3">Contato</th>
+                  <th className="px-4 py-3">Avaliação</th>
+                  <th className="px-4 py-3 text-right">Links</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {qualifiedLeads.map((lead) => {
+                  const selected = selectedLeadId === lead.id;
+                  const channels = resolveLeadChannels(lead);
+                  const mapsHref =
+                    lead.googleMapsUri ||
+                    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      `${lead.name} ${lead.address}`,
+                    )}`;
 
-              return (
-                <div
-                  key={lead.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onSelectLead(lead)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectLead(lead);
-                    }
-                  }}
-                  className={`w-full px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
-                    selected ? 'bg-white/[0.08]' : 'bg-[#050507] hover:bg-white/[0.03]'
-                  }`}
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="text-sm font-semibold text-white truncate mr-0.5">
-                        {lead.name}
-                      </p>
-                      {selected && (
-                        <span className="px-1.5 py-0.5 rounded bg-white/15 border border-white/25 text-[10px] font-mono text-white">
-                          SELECIONADO
+                  return (
+                    <tr
+                      key={lead.id}
+                      onClick={() => onSelectLead(lead)}
+                      className={`cursor-pointer transition-colors ${
+                        selected ? 'bg-white/[0.09]' : 'hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <td className="px-4 py-3 align-top max-w-[260px]">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-white truncate">{lead.name}</span>
+                          {selected && (
+                            <span className="px-1.5 py-0.5 rounded bg-white/15 border border-white/25 text-[9px] font-mono text-white">
+                              ATIVO
+                            </span>
+                          )}
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/25 text-[9px] font-mono text-amber-300">
+                            SEM SITE
+                          </span>
+                        </div>
+                        {lead.address && (
+                          <p className="text-[11px] text-zinc-400 mt-1 line-clamp-2 flex items-start gap-1">
+                            <MapPin className="w-3 h-3 shrink-0 mt-0.5 text-zinc-500" />
+                            <span>{lead.address}</span>
+                          </p>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3 align-top whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 text-zinc-300">
+                          <Phone className="w-3 h-3 text-zinc-500" />
+                          <span>{lead.phone || 'Via Instagram'}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                          {channels.hasWhatsApp && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/25 text-[9px] font-mono text-emerald-300">
+                              WHATSAPP
+                            </span>
+                          )}
+                          {channels.hasInstagram && (
+                            <span className="px-1.5 py-0.5 rounded bg-fuchsia-500/15 border border-fuchsia-400/25 text-[9px] font-mono text-fuchsia-300">
+                              INSTAGRAM
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3 align-top whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-zinc-200 tabular-nums">
+                          <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+                          {lead.rating}
+                          {typeof lead.userRatingCount === 'number' && (
+                            <span className="text-zinc-500">({lead.userRatingCount})</span>
+                          )}
                         </span>
-                      )}
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/25 text-[10px] font-mono text-amber-300">
-                        SEM SITE
-                      </span>
-                      {channels.hasWhatsApp && (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/25 text-[10px] font-mono text-emerald-300">
-                          WHATSAPP
-                        </span>
-                      )}
-                      {channels.hasInstagram && (
-                        <span className="px-1.5 py-0.5 rounded bg-fuchsia-500/15 border border-fuchsia-400/25 text-[10px] font-mono text-fuchsia-300">
-                          INSTAGRAM
-                        </span>
-                      )}
-                    </div>
+                      </td>
 
-                    {lead.address && (
-                      <p className="text-xs text-zinc-400 truncate flex items-center gap-1.5">
-                        <MapPin className="w-3 h-3 shrink-0 text-zinc-500" />
-                        <span className="truncate">{lead.address}</span>
-                      </p>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-zinc-400">
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="w-3 h-3 text-zinc-500" />
-                        {lead.phone || 'Contato via Instagram'}
-                      </span>
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Star className="w-3 h-3 text-amber-400" />
-                        {lead.rating}
-                        {typeof lead.userRatingCount === 'number'
-                          ? ` (${lead.userRatingCount})`
-                          : ''}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-start sm:self-center">
-                    {channels.whatsappUrl && (
-                      <a
-                        href={channels.whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <td
+                        className="px-4 py-3 align-top whitespace-nowrap text-right"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-400/25 bg-emerald-500/10 text-[11px] text-emerald-300 hover:bg-emerald-500/20 transition-colors"
                       >
-                        <MessageCircle className="w-3 h-3" />
-                        WhatsApp
-                      </a>
-                    )}
-                    {channels.instagramUrl && (
-                      <a
-                        href={channels.instagramUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-fuchsia-400/25 bg-fuchsia-500/10 text-[11px] text-fuchsia-300 hover:bg-fuchsia-500/20 transition-colors"
-                      >
-                        <Instagram className="w-3 h-3" />
-                        Instagram
-                      </a>
-                    )}
-                    {lead.googleMapsUri && (
-                      <a
-                        href={lead.googleMapsUri}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/[0.1] text-[11px] text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
-                      >
-                        Maps
-                        <ExternalLink className="w-3 h-3 opacity-70" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                        <div className="inline-flex items-center gap-1.5">
+                          {channels.whatsappUrl && (
+                            <a
+                              href={channels.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-400/25 bg-emerald-500/10 text-[11px] text-emerald-300 hover:bg-emerald-500/20"
+                            >
+                              <MessageCircle className="w-3 h-3" />
+                              WhatsApp
+                            </a>
+                          )}
+                          {channels.instagramUrl && (
+                            <a
+                              href={channels.instagramUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-fuchsia-400/25 bg-fuchsia-500/10 text-[11px] text-fuchsia-300 hover:bg-fuchsia-500/20"
+                            >
+                              <Instagram className="w-3 h-3" />
+                              Instagram
+                            </a>
+                          )}
+                          <a
+                            href={mapsHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/12 text-[11px] text-zinc-200 hover:bg-white/[0.07]"
+                          >
+                            Maps
+                            <ExternalLink className="w-3 h-3 opacity-70" />
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
 
           <p className="text-[10px] text-zinc-500 text-right">
@@ -534,8 +601,7 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
           {totalScanned > 0 ? (
             <p>
               Foram analisadas {totalScanned} empresas no Google Maps, mas todas já possuíam site
-              próprio ou não informavam celular/WhatsApp nem Instagram. Tente informar um bairro
-              vizinho ou outro nicho.
+              próprio ou não informavam celular/WhatsApp nem Instagram.
             </p>
           ) : (
             <p>Tente remover o filtro de bairro, escolher outra cidade ou ajustar o nicho.</p>
@@ -544,7 +610,7 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
       ) : !searching && !errorMsg ? (
         <div className="border border-dashed border-white/[0.12] rounded-xl p-8 text-center text-xs text-zinc-500">
           Clique em <span className="text-zinc-200 font-medium">Buscar Empresas Reais</span> para
-          listar apenas estabelecimentos de <span className="text-zinc-300">{niche}</span> em{' '}
+          listar estabelecimentos de <span className="text-zinc-300">{niche}</span> em{' '}
           <span className="text-zinc-300">{locationLabel || city}</span>{' '}
           <strong className="text-zinc-300">sem site próprio</strong> e com{' '}
           <strong className="text-zinc-300">WhatsApp ou Instagram</strong>.
@@ -565,8 +631,7 @@ export const GoogleMapsLeadsPanel: React.FC<GoogleMapsLeadsPanelProps> = (props)
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
           <span>
             Chave do Google Maps (<code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code>) não
-            configurada. Habilite o Google Maps Platform nas configurações do app para buscar
-            empresas reais.
+            configurada.
           </span>
         </div>
         <a
@@ -594,3 +659,5 @@ export const GoogleMapsLeadsPanel: React.FC<GoogleMapsLeadsPanelProps> = (props)
     </APIProvider>
   );
 };
+
+export default GoogleMapsLeadsPanel;

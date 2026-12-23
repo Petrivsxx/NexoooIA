@@ -5,6 +5,15 @@ export interface PreSaleScriptBlock {
   content: string;
 }
 
+export function getDaysRemaining(expiresAt?: string | number | Date | null): number {
+  if (!expiresAt) return 0;
+  const target = new Date(expiresAt).getTime();
+  if (Number.isNaN(target)) return 0;
+
+  const diffMs = target - Date.now();
+  return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+}
+
 export function sanitizePhoneForWhatsApp(phone?: string): string {
   return (phone ?? '').replace(/\D/g, '');
 }

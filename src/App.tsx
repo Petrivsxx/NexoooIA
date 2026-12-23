@@ -22,8 +22,12 @@ const NexoRoot: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#050507] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
+      <div className="min-h-screen bg-[#050507] flex items-center justify-center relative overflow-hidden">
+        <div
+          className="nexo-ambient-glow pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[520px] h-[260px] rounded-full bg-white/[0.06] blur-3xl"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex flex-col items-center gap-3 nexo-animate-in">
           <NexoLogo size={42} />
           <p className="text-xs text-zinc-500">Carregando workspace...</p>
         </div>
@@ -73,6 +77,8 @@ export default function App() {
 
   return (
     <AuthProvider>
+      <div className="nexo-vignette-overlay" aria-hidden="true" />
+      <div className="nexo-grain-overlay" aria-hidden="true" />
       {gmpQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>

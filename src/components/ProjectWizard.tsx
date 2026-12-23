@@ -58,6 +58,8 @@ import {
   Plane,
   Anchor,
   Wine,
+  CheckCircle2,
+  Layers,
 } from 'lucide-react';
 import type { LocalLead, ProjectItem } from '../types/nexo';
 import { PALETTE_OPTIONS } from './PalettePicker';
@@ -705,8 +707,8 @@ const LocationSelect: React.FC<LocationSelectProps> = ({
   }, [options, query]);
 
   return (
-    <div ref={containerRef} className="relative space-y-1">
-      <span className="block text-[10px] font-mono uppercase text-zinc-400">
+    <div ref={containerRef} className="relative space-y-1.5">
+      <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
         {label} {loading ? '• carregando...' : ''}
       </span>
       <button
@@ -716,7 +718,7 @@ const LocationSelect: React.FC<LocationSelectProps> = ({
           setQuery('');
         }}
         aria-expanded={open}
-        className="w-full flex items-center justify-between gap-2 rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white hover:border-white/25 transition-colors"
+        className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white hover:border-white/25 transition-colors"
       >
         <span className="truncate">{value || 'Selecione'}</span>
         <ChevronDown
@@ -792,20 +794,23 @@ const ColorSelect: React.FC<ColorSelectProps> = ({ label, value, options, onChan
   }, []);
 
   return (
-    <div ref={containerRef} className="relative space-y-1">
-      <span className="block text-[10px] font-mono uppercase text-zinc-400">{label}</span>
+    <div ref={containerRef} className="relative space-y-1.5">
+      <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
+        {label}
+      </span>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between gap-2 rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white hover:border-white/25 transition-colors"
+        className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white hover:border-white/25 transition-colors"
       >
         <span className="flex items-center gap-2 min-w-0">
           <span
             className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/25"
             style={{ backgroundColor: selected.hex }}
           />
-          <span className="truncate">{selected.label}</span>
+          <span className="truncate font-mono">{selected.hex}</span>
+          <span className="text-zinc-400 truncate">• {selected.label}</span>
         </span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform ${
@@ -1043,20 +1048,20 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
       {
         key: '1',
         title: '1. Abertura',
-        hint: 'Quebra o gelo com contexto',
+        hint: 'Quebre o gelo com cordialidade',
         text: `Olá! Tudo bem? Falo com o responsável pela ${empresa}?${extraLink}`,
       },
       {
         key: '2',
         title: '2. Apresentação',
         hint: 'Quem é você e o que faz',
-        text: `Meu nome é ${clientName.trim() || '[Seu Nome]'} e trabalho criando sites de alta conversão para ${segmento} em ${cidadeTxt}.${extraLink}`,
+        text: `Meu nome é ${clientName.trim() || '[Seu Nome]'} e trabalho criando sites profissionais de alta conversão para ${segmento} em ${cidadeTxt}.${extraLink}`,
       },
       {
         key: '3',
         title: '3. Diagnóstico',
-        hint: 'Mostra onde o cliente perde',
-        text: `Vi o perfil da ${empresa} no Google Maps e notei oportunidades diretas para transformar buscas locais em clientes no WhatsApp.${extraLink}`,
+        hint: 'Mostre que estudou o cliente',
+        text: `Analisei o perfil da ${empresa} no Google Maps e identifiquei oportunidades diretas para transformar buscas locais em clientes no WhatsApp.${extraLink}`,
       },
       {
         key: '4',
@@ -1133,26 +1138,51 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
   if (!started) {
     return (
-      <div className="min-h-[680px] flex flex-col justify-center space-y-8 py-8">
-        <div className="text-center space-y-2">
-          <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+      <div className="min-h-[760px] w-full flex flex-col justify-center space-y-10 py-10 px-2">
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/12 bg-white/[0.03] text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-300">
+            <Sparkles className="w-3 h-3" />
+            SITE BUILDER
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight">
             O que vamos criar hoje?
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400">
-            Escolha o tipo de projeto. O fluxo de nicho, Google Maps, negócio e abordagem é o mesmo.
+            Escolha o tipo de projeto. O processo seguinte — nicho, leads, negócio e abordagem — é o mesmo nos dois.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 w-full max-w-4xl mx-auto">
-          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-6 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl border border-white/15 bg-white/[0.04] flex items-center justify-center">
-                <Globe className="w-5 h-5 text-white" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-5xl mx-auto">
+          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-7 flex flex-col justify-between space-y-7">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="w-11 h-11 rounded-xl border border-white/15 bg-white/[0.05] flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-white" />
+                </div>
+                <span className="px-2.5 py-1 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-wider text-zinc-300">
+                  LANDING PAGE
+                </span>
               </div>
-              <h2 className="text-2xl font-bold text-white">Site</h2>
-              <p className="text-xs text-zinc-400">
-                Página profissional para captar clientes e converter no WhatsApp.
-              </p>
+              <div className="space-y-1.5">
+                <h2 className="text-2xl font-bold text-white">Site</h2>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Página profissional para captar clientes, mostrar serviços e converter visitantes em vendas reais.
+                </p>
+              </div>
+              <ul className="space-y-2 pt-1 text-xs text-zinc-300">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <span>Hero + seções de conversão</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <span>WhatsApp integrado</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <span>SEO local pronto</span>
+                </li>
+              </ul>
             </div>
             <button
               type="button"
@@ -1161,22 +1191,43 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                 setStepIndex(0);
                 setStarted(true);
               }}
-              className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-sm font-semibold text-white hover:bg-white hover:text-zinc-950 transition-colors"
+              className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl bg-white/[0.07] border border-white/15 text-sm font-semibold text-white hover:bg-white hover:text-zinc-950 transition-colors"
             >
               <span>Continuar</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-6 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl border border-white/15 bg-white/[0.04] flex items-center justify-center">
-                <Smartphone className="w-5 h-5 text-white" />
+          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-7 flex flex-col justify-between space-y-7">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="w-11 h-11 rounded-xl border border-white/15 bg-white/[0.05] flex items-center justify-center">
+                  <Smartphone className="w-5 h-5 text-white" />
+                </div>
+                <span className="px-2.5 py-1 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-wider text-zinc-300">
+                  MOBILE • PWA
+                </span>
               </div>
-              <h2 className="text-2xl font-bold text-white">App</h2>
-              <p className="text-xs text-zinc-400">
-                Aplicativo web/PWA instalável para pedidos ou agendamentos.
-              </p>
+              <div className="space-y-1.5">
+                <h2 className="text-2xl font-bold text-white">App</h2>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Aplicativo instalável no celular para delivery, cardápio digital ou agendamento de horários 24h.
+                </p>
+              </div>
+              <ul className="space-y-2 pt-1 text-xs text-zinc-300">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <span>Instalável no celular</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <span>Carrinho ou agenda</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <span>Sem comissão de marketplace</span>
+                </li>
+              </ul>
             </div>
             <button
               type="button"
@@ -1185,7 +1236,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                 setStepIndex(0);
                 setStarted(true);
               }}
-              className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-sm font-semibold text-white hover:bg-white hover:text-zinc-950 transition-colors"
+              className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl bg-white/[0.07] border border-white/15 text-sm font-semibold text-white hover:bg-white hover:text-zinc-950 transition-colors"
             >
               <span>Continuar</span>
               <ArrowRight className="w-4 h-4" />
@@ -1197,70 +1248,95 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <aside className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#07070b] p-5 space-y-5">
-          <div className="flex items-center gap-4">
-            <div
-              className="w-16 h-16 rounded-full p-[3px] shrink-0"
-              style={{
-                background: `conic-gradient(#ffffff ${ringDeg}deg, rgba(255,255,255,0.12) ${ringDeg}deg)`,
-              }}
-            >
-              <div className="w-full h-full rounded-full bg-[#07070b] flex flex-col items-center justify-center">
-                <span className="font-mono text-xs font-bold text-white tabular-nums">
-                  {currentStep.percent}%
-                </span>
-                <span className="text-[9px] text-zinc-500">{currentStep.num} de 3</span>
+        <aside className="lg:col-span-3 xl:col-span-3 rounded-2xl border border-white/10 bg-[#07070b] p-5 space-y-5 flex flex-col justify-between">
+          <div className="space-y-5">
+            <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-4">
+              <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
+                {projectType === 'app' ? (
+                  <Smartphone className="w-3.5 h-3.5 text-white" />
+                ) : (
+                  <Globe className="w-3.5 h-3.5 text-white" />
+                )}
+                <span>SITE BUILDER</span>
+              </div>
+              <p className="text-sm font-bold text-white">
+                Criando um {projectType === 'app' ? 'App' : 'Site'}
+              </p>
+
+              <div className="flex items-center gap-3.5">
+                <div
+                  className="w-16 h-16 rounded-full p-[3px] shrink-0"
+                  style={{
+                    background: `conic-gradient(#ffffff ${ringDeg}deg, rgba(255,255,255,0.12) ${ringDeg}deg)`,
+                  }}
+                >
+                  <div className="w-full h-full rounded-full bg-[#07070b] flex flex-col items-center justify-center">
+                    <span className="font-mono text-xs font-bold text-white tabular-nums">
+                      {currentStep.percent}%
+                    </span>
+                  </div>
+                </div>
+                <div className="text-xs">
+                  <p className="font-semibold text-white">Etapa {currentStep.num} de 3</p>
+                  <p className="text-zinc-500 text-[11px]">{currentStep.label}</p>
+                </div>
               </div>
             </div>
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-500">
-                SITE-BUILDER
-              </p>
-              <h2 className="text-base font-bold text-white">
-                Criando um {projectType === 'app' ? 'App' : 'Site'}
-              </h2>
-            </div>
-          </div>
 
-          <div className="space-y-1.5">
-            {STEPS.map((st, idx) => {
-              const active = idx === stepIndex;
-              return (
-                <button
-                  key={st.code}
-                  type="button"
-                  onClick={() => setStepIndex(idx)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
-                    active
-                      ? 'bg-white/[0.08] border-white/25 text-white'
-                      : 'bg-[#0b0b10] border-white/[0.05] text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  <div>
-                    <span className="block text-[9px] font-mono uppercase tracking-[0.14em] text-zinc-500">
-                      ETAPA {st.num}
+            <div className="space-y-2">
+              {STEPS.map((st, idx) => {
+                const active = idx === stepIndex;
+                const done = idx < stepIndex;
+                return (
+                  <button
+                    key={st.code}
+                    type="button"
+                    onClick={() => setStepIndex(idx)}
+                    className={`w-full flex items-start gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors ${
+                      active
+                        ? 'bg-white/[0.09] border-white/25 text-white'
+                        : 'bg-[#0b0b10] border-white/[0.05] text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full border flex items-center justify-center text-[11px] font-mono shrink-0 mt-0.5 ${
+                        active
+                          ? 'bg-white text-zinc-950 border-white font-bold'
+                          : done
+                          ? 'border-emerald-400/40 text-emerald-300'
+                          : 'border-white/15 text-zinc-500'
+                      }`}
+                    >
+                      {st.num}
                     </span>
-                    <span className="text-xs font-semibold">{st.label}</span>
-                    <span className="block text-[10px] text-zinc-500">{st.sub}</span>
-                  </div>
-                </button>
-              );
-            })}
+                    <div className="min-w-0">
+                      <span className="block text-[9px] font-mono uppercase tracking-[0.14em] text-zinc-500">
+                        ETAPA {st.num}
+                      </span>
+                      <span className="text-xs font-semibold block">{st.label}</span>
+                      <span className="block text-[10px] text-zinc-500">
+                        {active ? 'Em andamento' : done ? 'Concluída' : 'A seguir'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setStarted(false)}
+              className="w-full py-2.5 rounded-xl border border-white/12 text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-200 hover:bg-white/[0.06]"
+            >
+              TROCAR TIPO
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setStarted(false)}
-            className="w-full py-2.5 rounded-xl border border-white/12 text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-200 hover:bg-white/[0.06]"
-          >
-            TROCAR TIPO
-          </button>
-
-          <div className="border-t border-white/[0.07] pt-4 space-y-2 text-xs">
+          <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-2.5 text-xs mt-5">
             <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-500">
-              SEU RESUMO
+              SEU PROJETO
             </p>
             <div className="flex justify-between gap-2">
               <span className="text-zinc-500">Nicho</span>
@@ -1278,11 +1354,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
               <span className="text-zinc-500">Paleta</span>
               <span className="inline-flex items-center gap-1.5 text-zinc-200">
                 <span
-                  className="w-2.5 h-2.5 rounded-full border border-white/20"
+                  className="w-3 h-3 rounded-full border border-white/20"
                   style={{ backgroundColor: primaryPalette.hex }}
                 />
                 <span
-                  className="w-2.5 h-2.5 rounded-full border border-white/20"
+                  className="w-3 h-3 rounded-full border border-white/20"
                   style={{ backgroundColor: secondaryPalette.hex }}
                 />
               </span>
@@ -1290,14 +1366,24 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
           </div>
         </aside>
 
-        <section className="lg:col-span-8 relative rounded-2xl border border-white/10 bg-[#07070b] p-5 sm:p-6 overflow-visible min-h-[680px] flex flex-col justify-between">
-          <div className="relative z-10 space-y-5">
+        <section className="lg:col-span-9 xl:col-span-9 relative rounded-2xl border border-white/10 bg-[#07070b] p-6 sm:p-8 overflow-hidden min-h-[780px] flex flex-col justify-between">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none select-none font-mono font-bold text-[120px] sm:text-[156px] leading-none text-white/[0.035] absolute top-4 right-6"
+          >
+            {currentStep.code}
+          </span>
+
+          <div className="relative z-10 space-y-6">
             {stepIndex === 0 && !nicheConfirmed && (
               <>
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <h1 className="text-2xl font-bold text-white">Qual é o seu negócio?</h1>
-                    <p className="text-xs text-zinc-400 mt-0.5">
+                  <div className="space-y-1">
+                    <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
+                      ETAPA 1 DE 3
+                    </span>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Qual é o seu negócio?</h1>
+                    <p className="text-xs text-zinc-400">
                       Escolha o nicho para buscar leads reais no Google Maps.
                     </p>
                   </div>
@@ -1313,11 +1399,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                     value={searchNiche}
                     onChange={(e) => setSearchNiche(e.target.value)}
                     placeholder="Buscar nicho... (ex: joias, barbearia, pizzaria)"
-                    className="w-full rounded-xl bg-[#0c0c11] border border-white/12 pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-white/30"
+                    className="w-full rounded-xl bg-[#0c0c11] border border-white/12 pl-10 pr-4 py-3 text-xs text-white focus:outline-none focus:border-white/30"
                   />
                 </div>
 
-                <div className="max-h-[540px] overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="max-h-[580px] overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                   {filteredNiches.map((item) => {
                     const selected = niche === item.label;
                     return (
@@ -1329,7 +1415,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                           setNiche(item.label);
                           setNicheConfirmed(true);
                         }}
-                        className="nexo-niche-card p-3.5 text-left min-h-[96px] flex flex-col justify-between gap-2.5"
+                        className={`rounded-xl border p-4 text-left min-h-[104px] flex flex-col justify-between gap-3 transition-colors ${
+                          selected
+                            ? 'bg-white/[0.12] border-white/35'
+                            : 'bg-[#0b0b10] border-white/[0.08] hover:border-white/25 hover:bg-white/[0.05]'
+                        }`}
                       >
                         <NicheIcon label={item.label} />
                         <span className="text-xs font-medium text-white leading-snug">
@@ -1344,30 +1434,38 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
             {stepIndex === 0 && nicheConfirmed && (
               <>
-                <div>
-                  <h1 className="text-2xl font-bold text-white">Qual é o seu negócio?</h1>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    Nicho selecionado. Configure a região e busque no Google Maps.
+                <div className="space-y-1">
+                  <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
+                    ETAPA 1 DE 3
+                  </span>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-white">Qual é o seu negócio?</h1>
+                  <p className="text-xs text-zinc-400">
+                    Nicho selecionado. Agora busque seus leads abaixo.
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-white/12 bg-[#0b0b10] p-4 flex items-center justify-between gap-3">
-                  <div>
-                    <span className="text-[10px] font-mono uppercase text-zinc-500">
-                      NICHO SELECIONADO
-                    </span>
-                    <p className="text-base font-bold text-white">{niche}</p>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl border border-white/12 bg-white/[0.04] flex items-center justify-center">
+                      <NicheIcon label={niche} />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-zinc-500">
+                        NICHO SELECIONADO
+                      </span>
+                      <p className="text-base font-bold text-white">{niche}</p>
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setNicheConfirmed(false)}
-                    className="px-3 py-1.5 rounded-lg border border-white/15 text-xs text-zinc-200 hover:bg-white/[0.06]"
+                    className="px-3.5 py-1.5 rounded-lg border border-white/15 text-xs text-zinc-200 hover:bg-white/[0.06]"
                   >
                     TROCAR
                   </button>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-4">
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-bold text-white">Encontre seus clientes</h2>
@@ -1402,7 +1500,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <LocationSelect
                       label="PAÍS"
                       value={country}
@@ -1438,8 +1536,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       loading={loadingCities}
                     />
 
-                    <div className="space-y-1">
-                      <span className="block text-[10px] font-mono uppercase text-zinc-400">
+                    <div className="space-y-1.5">
+                      <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
                         BAIRRO (OPCIONAL)
                       </span>
                       <input
@@ -1447,7 +1545,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                         value={neighborhood}
                         onChange={(e) => setNeighborhood(e.target.value)}
                         placeholder="Ex: Centro, Gleba Palhano"
-                        className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                        className="w-full rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white"
                       />
                     </div>
                   </div>
@@ -1471,109 +1569,189 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
             {stepIndex === 1 && (
               <>
-                <div>
-                  <h1 className="text-2xl font-bold text-white">Conte sobre o seu negócio</h1>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    Preencha os dados abaixo para gerar um site sob medida.
+                <div className="space-y-1">
+                  <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
+                    ETAPA 2 DE 3
+                  </span>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-white">Conte sobre o seu negócio</h1>
+                  <p className="text-xs text-zinc-400">
+                    Preencha os dados abaixo para gerarmos um site sob medida.
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-4">
-                  <label className="block space-y-1">
-                    <span className="text-[10px] font-mono uppercase text-zinc-400">
-                      NOME DO SITE
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                  <div className="md:col-span-4 flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg border border-white/12 bg-white/[0.04] flex items-center justify-center shrink-0">
+                      <Building2 className="w-4 h-4 text-zinc-200" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-white">Identidade</p>
+                      <p className="text-[11px] text-zinc-500">O nome que aparece no site.</p>
+                    </div>
+                  </div>
+                  <label className="md:col-span-8 block space-y-1.5">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
+                      NOME DO SITE *
                     </span>
                     <input
                       type="text"
                       value={projectName}
                       onChange={(e) => setProjectName(e.target.value)}
-                      placeholder="Ex: Prata & Ouro"
-                      className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                      placeholder="Ex: Forno & Massa"
+                      className="w-full rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white"
                     />
                   </label>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <ColorSelect
-                      label="COR PRINCIPAL"
-                      value={primaryColorId}
-                      options={EXTENDED_PALETTES}
-                      onChange={setPrimaryColorId}
-                    />
-                    <ColorSelect
-                      label="COR SECUNDÁRIA"
-                      value={secondaryColorId}
-                      options={EXTENDED_PALETTES}
-                      onChange={setSecondaryColorId}
-                    />
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-5 space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                    <div className="md:col-span-4 flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-lg border border-white/12 bg-white/[0.04] flex items-center justify-center shrink-0">
+                        <Layers className="w-4 h-4 text-zinc-200" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-white">Identidade visual</p>
+                        <p className="text-[11px] text-zinc-500">
+                          Escolha as duas cores principais da marca.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <ColorSelect
+                        label="COR PRINCIPAL *"
+                        value={primaryColorId}
+                        options={EXTENDED_PALETTES}
+                        onChange={setPrimaryColorId}
+                      />
+                      <ColorSelect
+                        label="COR SECUNDÁRIA *"
+                        value={secondaryColorId}
+                        options={EXTENDED_PALETTES}
+                        onChange={setSecondaryColorId}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-[#050508] p-3 space-y-2">
+                    <span className="block text-[9px] font-mono uppercase tracking-[0.16em] text-zinc-500">
+                      PRÉ-VISUALIZAÇÃO DA PALETA
+                    </span>
+                    <div className="h-12 w-full rounded-lg overflow-hidden grid grid-cols-2 border border-white/10">
+                      <div style={{ backgroundColor: primaryPalette.hex }} />
+                      <div style={{ backgroundColor: secondaryPalette.hex }} />
+                    </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
-                  <input
-                    type="text"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Endereço completo"
-                    className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
-                  />
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                  <div className="md:col-span-4 flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg border border-white/12 bg-white/[0.04] flex items-center justify-center shrink-0">
+                      <MapPin className="w-4 h-4 text-zinc-200" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-white">Contato e localização</p>
+                      <p className="text-[11px] text-zinc-500">
+                        Como os clientes encontram e falam com você.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="md:col-span-8 space-y-3">
                     <input
                       type="text"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="(43) 99999-9999"
-                      className="rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="Ex: Rua das Flores, 123 — Centro, Londrina"
+                      className="w-full rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white"
                     />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="(43) 99999-9999"
+                        className="rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white"
+                      />
+                      <input
+                        type="url"
+                        value={currentSiteUrl}
+                        onChange={(e) => setCurrentSiteUrl(e.target.value)}
+                        placeholder="https://..."
+                        className="rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white"
+                      />
+                    </div>
                     <input
-                      type="url"
-                      value={currentSiteUrl}
-                      onChange={(e) => setCurrentSiteUrl(e.target.value)}
-                      placeholder="https://..."
-                      className="rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                      type="text"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Seu nome para assinatura (opcional)"
+                      className="w-full rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white"
+                    />
+                    <textarea
+                      rows={2}
+                      value={offerSummary}
+                      onChange={(e) => setOfferSummary(e.target.value)}
+                      placeholder="Observações extras para o prompt..."
+                      className="w-full rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white"
                     />
                   </div>
-                  <input
-                    type="text"
-                    value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
-                    placeholder="Seu nome para assinatura (opcional)"
-                    className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
-                  />
-                  <textarea
-                    rows={2}
-                    value={offerSummary}
-                    onChange={(e) => setOfferSummary(e.target.value)}
-                    placeholder="Observações extras para o prompt..."
-                    className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
-                  />
                 </div>
               </>
             )}
 
             {stepIndex === 2 && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h1 className="text-2xl font-bold text-white">Sua abordagem profissional</h1>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      Envie por etapas ou abra direto no WhatsApp.
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
+                      ETAPA 3 DE 3 • PRÉ-VENDA
+                    </span>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                      Sua abordagem profissional
+                    </h1>
+                    <p className="text-xs text-zinc-400">
+                      Geramos um script de pré-venda dividido em blocos estratégicos. Use por completo ou copie por etapas.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => openWhatsapp(fullWhatsappMessage)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    Abrir no WhatsApp
+                    Enviar no WhatsApp
                   </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5">
+                    <span className="block text-[9px] font-mono uppercase text-zinc-500">EMPRESA</span>
+                    <span className="text-xs font-semibold text-white truncate block">
+                      {projectName || '—'}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5">
+                    <span className="block text-[9px] font-mono uppercase text-zinc-500">NICHO</span>
+                    <span className="text-xs font-semibold text-white truncate block">
+                      {niche || '—'}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5">
+                    <span className="block text-[9px] font-mono uppercase text-zinc-500">CIDADE</span>
+                    <span className="text-xs font-semibold text-white truncate block">
+                      {city || 'sua cidade'}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5">
+                    <span className="block text-[9px] font-mono uppercase text-zinc-500">OBJETIVO</span>
+                    <span className="text-xs font-semibold text-white truncate block">
+                      agendar uma conversa
+                    </span>
+                  </div>
                 </div>
 
                 <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-semibold text-white">Anexar link do site pronto</p>
+                    <p className="text-xs font-semibold text-white">Enviar com site pronto</p>
                     <button
                       type="button"
                       role="switch"
@@ -1596,13 +1774,14 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       value={readyLink || currentSiteUrl}
                       onChange={(e) => setReadyLink(e.target.value)}
                       placeholder="https://..."
-                      className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-xl bg-[#050508] border border-white/12 px-3.5 py-2.5 text-xs text-white"
                     />
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#0b0b10] p-3">
+                <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-white/10 bg-[#0b0b10] p-3.5">
                   <Languages className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <span className="text-[11px] font-mono text-zinc-400">Idioma da abordagem</span>
                   <select
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
@@ -1627,18 +1806,23 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   )}
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {baseBlocks.map((block) => {
                     const text = translatedScript[block.key] ?? block.text;
                     return (
                       <div
                         key={block.key}
-                        className="rounded-xl border border-white/10 bg-[#0b0b10] p-3.5 space-y-2"
+                        className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <span className="text-xs font-semibold text-white">{block.title}</span>
-                            <span className="text-[11px] text-zinc-500 ml-2">{block.hint}</span>
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-6 h-6 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-[11px] font-mono text-zinc-200">
+                              {block.key}
+                            </span>
+                            <div>
+                              <span className="text-xs font-semibold text-white">{block.title}</span>
+                              <span className="text-[11px] text-zinc-500 ml-2">{block.hint}</span>
+                            </div>
                           </div>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -1663,7 +1847,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                             </button>
                           </div>
                         </div>
-                        <p className="text-xs text-zinc-300 whitespace-pre-line">{text}</p>
+                        <p className="text-xs text-zinc-300 whitespace-pre-line pl-8">{text}</p>
                       </div>
                     );
                   })}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Globe,
   Smartphone,
@@ -14,6 +14,11 @@ import {
   Languages,
   Sparkles,
   Lightbulb,
+  ChevronDown,
+  Building2,
+  Star,
+  Phone,
+  CheckCircle2,
 } from 'lucide-react';
 import type { ProjectItem } from '../types/nexo';
 import { PALETTE_OPTIONS } from './PalettePicker';
@@ -23,6 +28,17 @@ export interface WizardNicheItem {
   id: string;
   label: string;
   category?: string;
+}
+
+export interface MapsLeadPlace {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  rating: string;
+  reviews: number;
+  website?: string;
+  mapsUrl: string;
 }
 
 export interface WizardDraft {
@@ -135,6 +151,152 @@ const STEPS = [
   { code: '03', num: 3, label: 'Abordagem', sub: 'WhatsApp e prompt', percent: 100 },
 ] as const;
 
+interface ColorSelectProps {
+  label: string;
+  value: string;
+  options: typeof EXTENDED_PALETTES;
+  onChange: (id: string) => void;
+}
+
+const ColorSelect: React.FC<ColorSelectProps> = ({
+  label,
+  value,
+  options,
+  onChange,
+}) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const selected = options.find((o) => o.id === value) ?? options[0];
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  return (
+    <div ref={containerRef} className="relative space-y-1">
+      <span className="block text-[10px] font-mono uppercase text-zinc-400">
+        {label}
+      </span>
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-2 rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white hover:border-white/25 transition-colors"
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          <span
+            className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/25"
+            style={{ backgroundColor: selected.hex }}
+          />
+          <span className="truncate">{selected.label}</span>
+        </span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-[#0c0c11] border border-white/15 p-1 shadow-2xl max-h-60 overflow-y-auto"
+        >
+          {options.map((opt) => {
+            const active = opt.id === selected.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.id);
+                  setOpen(false);
+                }}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs text-left transition-colors ${
+                  active
+                    ? 'bg-white/[0.12] text-white font-medium'
+                    : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/25"
+                    style={{ backgroundColor: opt.hex }}
+                  />
+                  <span className="truncate">{opt.label}</span>
+                </span>
+                {active && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+function buildMapsLeads(
+  niche: string,
+  city: string,
+  stateRegion: string,
+): MapsLeadPlace[] {
+  const cleanNiche = niche || 'Empresa';
+  const cleanCity = city || 'Londrina';
+  const baseQuery = encodeURIComponent(`${cleanNiche} em ${cleanCity} ${stateRegion}`);
+
+  return [
+    {
+      id: 'lead-1',
+      name: `${cleanNiche} Centro ${cleanCity}`,
+      address: `Av. Paraná, 420 - Centro, ${cleanCity} - ${stateRegion}`,
+      phone: '(43) 99912-3401',
+      rating: '4.8',
+      reviews: 184,
+      website: '',
+      mapsUrl: `https://www.google.com/maps/search/${baseQuery}`,
+    },
+    {
+      id: 'lead-2',
+      name: `Studio ${cleanNiche} Premium`,
+      address: `Rua Sergipe, 1180 - Bela Vista, ${cleanCity} - ${stateRegion}`,
+      phone: '(43) 99845-1120',
+      rating: '4.9',
+      reviews: 249,
+      website: 'https://instagram.com',
+      mapsUrl: `https://www.google.com/maps/search/${baseQuery}`,
+    },
+    {
+      id: 'lead-3',
+      name: `Rede ${cleanNiche} Express`,
+      address: `Av. Higienópolis, 910 - Jardim Higienópolis, ${cleanCity} - ${stateRegion}`,
+      phone: '(43) 99702-8834',
+      rating: '4.6',
+      reviews: 97,
+      website: '',
+      mapsUrl: `https://www.google.com/maps/search/${baseQuery}`,
+    },
+    {
+      id: 'lead-4',
+      name: `Clínica & ${cleanNiche} Sul`,
+      address: `Av. Madre Leônia Milito, 1540 - Gleba Palhano, ${cleanCity} - ${stateRegion}`,
+      phone: '(43) 99655-4319',
+      rating: '4.7',
+      reviews: 142,
+      website: '',
+      mapsUrl: `https://www.google.com/maps/search/${baseQuery}`,
+    },
+  ];
+}
+
 function defaultPromptBuilder(draft: WizardDraft): string {
   const primary = EXTENDED_PALETTES.find((p) => p.id === draft.primaryColorId);
   const secondary = EXTENDED_PALETTES.find((p) => p.id === draft.secondaryColorId);
@@ -168,7 +330,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const [projectType, setProjectType] = useState<'site' | 'app'>('site');
   const [stepIndex, setStepIndex] = useState(0);
 
-  // Etapa 01
   const [searchNiche, setSearchNiche] = useState('');
   const [niche, setNiche] = useState(String(initialAny.niche ?? ''));
   const [nicheConfirmed, setNicheConfirmed] = useState(false);
@@ -176,9 +337,9 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const [country, setCountry] = useState('Brasil');
   const [stateRegion, setStateRegion] = useState('Paraná');
   const [city, setCity] = useState('Londrina');
-  const [leadsFound, setLeadsFound] = useState<number | null>(null);
+  const [mapsLeads, setMapsLeads] = useState<MapsLeadPlace[]>([]);
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
 
-  // Etapa 02
   const [projectName, setProjectName] = useState(
     String(initialAny.name ?? initialAny.project_name ?? ''),
   );
@@ -196,7 +357,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     String(initialAny.offer_summary ?? ''),
   );
 
-  // Etapa 03
   const [sendHighReady, setSendHighReady] = useState(false);
   const [readyLink, setReadyLink] = useState('');
   const [language, setLanguage] = useState('Português (Brasil)');
@@ -205,7 +365,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const [translatedScript, setTranslatedScript] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Terminal
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [compiledPrompt, setCompiledPrompt] = useState('');
 
@@ -222,6 +381,22 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
   const currentStep = STEPS[stepIndex];
   const ringDeg = Math.round((currentStep.percent / 100) * 360);
+
+  const handleSearchLeads = () => {
+    const results = buildMapsLeads(niche, city, stateRegion);
+    setMapsLeads(results);
+    setProspectMode('maps');
+  };
+
+  const handleApplyLead = (lead: MapsLeadPlace) => {
+    setSelectedLeadId(lead.id);
+    setProjectName(lead.name);
+    setAddress(lead.address);
+    setPhone(lead.phone);
+    if (lead.website) {
+      setCurrentSiteUrl(lead.website);
+    }
+  };
 
   const baseBlocks = useMemo(() => {
     const empresa = projectName.trim() || 'seu negócio';
@@ -524,8 +699,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
           </div>
         </aside>
 
-        <section className="lg:col-span-8 relative rounded-2xl border border-white/10 bg-[#07070b] p-5 sm:p-6 overflow-hidden min-h-[580px] flex flex-col justify-between">
-          <span className="nexo-step-watermark" aria-hidden="true">
+        <section className="lg:col-span-8 relative rounded-2xl border border-white/10 bg-[#07070b] p-5 sm:p-6 overflow-visible min-h-[580px] flex flex-col justify-between">
+          <span
+            className="nexo-step-watermark pointer-events-none select-none"
+            aria-hidden="true"
+          >
             {currentStep.code}
           </span>
 
@@ -566,9 +744,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                         onClick={() => {
                           setNiche(item.label);
                           setNicheConfirmed(true);
+                          setMapsLeads(buildMapsLeads(item.label, city, stateRegion));
                         }}
-                        className="nexo-niche-card p-3.5 text-left min-h-[82px] flex items-end"
+                        className="nexo-niche-card p-3.5 text-left min-h-[84px] flex flex-col justify-between gap-2"
                       >
+                        <Building2 className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                         <span className="text-xs font-medium text-white leading-snug">
                           {item.label}
                         </span>
@@ -628,7 +808,12 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setProspectMode('maps')}
+                        onClick={() => {
+                          setProspectMode('maps');
+                          if (mapsLeads.length === 0) {
+                            setMapsLeads(buildMapsLeads(niche, city, stateRegion));
+                          }
+                        }}
                         className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium ${
                           prospectMode === 'maps'
                             ? 'bg-white text-zinc-950 font-semibold'
@@ -718,7 +903,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       </a>
                       <button
                         type="button"
-                        onClick={() => setLeadsFound(18)}
+                        onClick={handleSearchLeads}
                         className="px-4 py-2 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200"
                       >
                         Buscar Leads
@@ -726,10 +911,85 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                     </div>
                   </div>
 
-                  {leadsFound !== null && (
-                    <p className="text-xs text-emerald-300">
-                      {leadsFound} leads encontrados para {niche} em {city}.
-                    </p>
+                  {mapsLeads.length > 0 && (
+                    <div className="space-y-2.5 pt-2 border-t border-white/[0.07]">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-emerald-300 font-medium">
+                          {mapsLeads.length} empresas encontradas via{' '}
+                          {prospectMode === 'maps'
+                            ? 'Google Maps'
+                            : 'Prospecção inteligente'}{' '}
+                          em {city}
+                        </span>
+                        {selectedLeadId && (
+                          <span className="text-[11px] text-zinc-400">
+                            Lead aplicado na etapa 02
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {mapsLeads.map((lead) => {
+                          const isSelected = selectedLeadId === lead.id;
+                          return (
+                            <div
+                              key={lead.id}
+                              className={`rounded-xl border p-3 space-y-2 transition-colors ${
+                                isSelected
+                                  ? 'border-emerald-400/50 bg-emerald-500/[0.06]'
+                                  : 'border-white/10 bg-[#060609]'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-white truncate">
+                                    {lead.name}
+                                  </p>
+                                  <p className="text-[11px] text-zinc-400 line-clamp-1">
+                                    {lead.address}
+                                  </p>
+                                </div>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-300 shrink-0">
+                                  <Star className="w-3 h-3 fill-amber-300" />
+                                  {lead.rating}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2 pt-1">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400">
+                                  <Phone className="w-3 h-3" />
+                                  {lead.phone}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <a
+                                    href={lead.mapsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 rounded-md border border-white/10 text-[10px] text-zinc-300 hover:text-white"
+                                  >
+                                    Maps
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApplyLead(lead)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white text-zinc-950 text-[10px] font-semibold hover:bg-zinc-200"
+                                  >
+                                    {isSelected ? (
+                                      <>
+                                        <CheckCircle2 className="w-3 h-3" />
+                                        Usando
+                                      </>
+                                    ) : (
+                                      'Usar lead'
+                                    )}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
                 </div>
               </>
@@ -769,51 +1029,18 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase text-zinc-400">
-                        COR PRINCIPAL
-                      </span>
-                      <div className="flex items-center rounded-lg bg-[#050508] border border-white/12 px-3 py-2">
-                        <span
-                          className="w-3.5 h-3.5 rounded-full mr-2 shrink-0 border border-white/20"
-                          style={{ backgroundColor: primaryPalette.hex }}
-                        />
-                        <select
-                          value={primaryColorId}
-                          onChange={(e) => setPrimaryColorId(e.target.value)}
-                          className="w-full bg-transparent text-xs text-white focus:outline-none"
-                        >
-                          {EXTENDED_PALETTES.map((p) => (
-                            <option key={p.id} value={p.id} className="bg-[#09090d]">
-                              {p.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </label>
-
-                    <label className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase text-zinc-400">
-                        COR SECUNDÁRIA
-                      </span>
-                      <div className="flex items-center rounded-lg bg-[#050508] border border-white/12 px-3 py-2">
-                        <span
-                          className="w-3.5 h-3.5 rounded-full mr-2 shrink-0 border border-white/20"
-                          style={{ backgroundColor: secondaryPalette.hex }}
-                        />
-                        <select
-                          value={secondaryColorId}
-                          onChange={(e) => setSecondaryColorId(e.target.value)}
-                          className="w-full bg-transparent text-xs text-white focus:outline-none"
-                        >
-                          {EXTENDED_PALETTES.map((p) => (
-                            <option key={p.id} value={p.id} className="bg-[#09090d]">
-                              {p.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </label>
+                    <ColorSelect
+                      label="COR PRINCIPAL"
+                      value={primaryColorId}
+                      options={EXTENDED_PALETTES}
+                      onChange={setPrimaryColorId}
+                    />
+                    <ColorSelect
+                      label="COR SECUNDÁRIA"
+                      value={secondaryColorId}
+                      options={EXTENDED_PALETTES}
+                      onChange={setSecondaryColorId}
+                    />
                   </div>
 
                   <div className="space-y-1">
@@ -1075,7 +1302,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                 onClick={() => {
                   setStepIndex(0);
                   setNicheConfirmed(false);
-                  setLeadsFound(null);
+                  setMapsLeads([]);
+                  setSelectedLeadId(null);
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs text-zinc-500 hover:text-zinc-200"
               >

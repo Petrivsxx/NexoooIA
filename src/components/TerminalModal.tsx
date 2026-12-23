@@ -1,229 +1,266 @@
-import React, { useEffect, useState } from 'react';
-import { X, CheckCircle2, Copy, Check, ExternalLink, Terminal } from 'lucide-react';
-import { AI_STUDIO_APPS_URL } from '../utils/nexoLogic';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ExternalLink, Sparkles, X } from 'lucide-react';
 
 interface TerminalModalProps {
   open: boolean;
-  projectName: string;
-  initialPrompt: string;
-  skipAnimation?: boolean;
   onClose: () => void;
+  initialPrompt: string;
+  projectName: string;
   onFinalize: (editedPrompt: string) => void;
 }
 
-const LOG_LINES = [
-  'Validando formato do projeto e arquitetura responsiva...',
-  'Aplicando paleta de cores e contraste WCAG AA...',
-  'Estruturando dados de contato, endereço e CTA WhatsApp...',
-  'Compilando blueprint técnico e seções de conversão...',
-  'Finalizando prompt de handoff otimizado...',
+const STAGES = [
+  { min: 0, title: 'Analisando seu nicho...', subtitle: 'Lendo o mercado do cliente' },
+  { min: 22, title: 'Estruturando o projeto...', subtitle: 'Mapeando as seções' },
+  { min: 52, title: 'Otimizando para vendas...', subtitle: 'Aplicando gatilhos mentais' },
+  { min: 82, title: 'Finalizando o prompt...', subtitle: 'Ajustando os últimos detalhes' },
+  { min: 100, title: 'Tudo pronto!', subtitle: 'Finalização liberada' },
 ];
+
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.setAttribute('readonly', '');
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export const TerminalModal: React.FC<TerminalModalProps> = ({
   open,
-  projectName,
-  initialPrompt,
-  skipAnimation = false,
   onClose,
+  initialPrompt,
+  projectName,
   onFinalize,
 }) => {
-  const [progress, setProgress] = useState(skipAnimation ? 100 : 0);
-  const [visibleLogs, setVisibleLogs] = useState(skipAnimation ? LOG_LINES.length : 0);
-  const [promptText, setPromptText] = useState(initialPrompt);
-  const [copied, setCopied] = useState(false);
-  const [copyFallbackVisible, setCopyFallbackVisible] = useState(false);
-  const [finalized, setFinalized] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [visibleLines, setVisibleLines] = useState<string[]>([]);
+  const [autoCopied, setAutoCopied] = useState(false);
+  const [toastVisible, setToastVisible] = useState(false);
+  const hasCopiedRef = useRef(false);
+
+  const cliLines = useMemo(
+    () => [
+      '$ initializing site ia engine....',
+      '- loading neural prompt model v4.2',
+      '- context window: 128k tokens ready',
+      "import { SiteIA } from '@nexo-ia/core';",
+      `const project = new SiteIA({ name: "${projectName || 'Projeto'}", tier: "pro" });`,
+      '- analyzing niche keywords....',
+      '- optimizing conversion structure....',
+      '- building sections: hero, features, cta',
+      '- generating responsive layout grid....',
+      '- injecting framer-motion animations....',
+      '✓ tailwind tokens compiled',
+    ],
+    [projectName],
+  );
 
   useEffect(() => {
-    if (!open) return;
-    setPromptText(initialPrompt);
-    setCopied(false);
-    setCopyFallbackVisible(false);
-    setFinalized(false);
-
-    if (skipAnimation) {
-      setProgress(100);
-      setVisibleLogs(LOG_LINES.length);
+    if (!open) {
+      setProgress(0);
+      setVisibleLines([]);
+      setAutoCopied(false);
+      setToastVisible(false);
+      hasCopiedRef.current = false;
       return;
     }
 
-    setProgress(0);
-    setVisibleLogs(1);
+    let current = 1;
+    setProgress(1);
+    setVisibleLines([cliLines[0]]);
 
-    const interval = window.setInterval(() => {
-      setProgress((prev) => {
-        const next = Math.min(100, prev + 8);
-        const logIdx = Math.min(
-          LOG_LINES.length,
-          Math.max(1, Math.ceil((next / 100) * LOG_LINES.length)),
-        );
-        setVisibleLogs(logIdx);
-        if (next >= 100) {
-          window.clearInterval(interval);
+    const progressTimer = window.setInterval(() => {
+      current = Math.min(100, current + Math.floor(Math.random() * 8) + 5);
+      setProgress(current);
+
+      const lineIndex = Math.min(
+        cliLines.length - 1,
+        Math.floor((current / 100) * cliLines.length),
+      );
+      setVisibleLines(cliLines.slice(0, lineIndex + 1));
+
+      if (current >= 100) {
+        window.clearInterval(progressTimer);
+        setVisibleLines(cliLines);
+
+        if (!hasCopiedRef.current) {
+          hasCopiedRef.current = true;
+          void copyToClipboard(initialPrompt).then((copied) => {
+            setAutoCopied(copied);
+            setToastVisible(true);
+            window.setTimeout(() => setToastVisible(false), 5000);
+          });
         }
-        return next;
-      });
-    }, 110);
+      }
+    }, 220);
 
-    return () => window.clearInterval(interval);
-  }, [open, initialPrompt, skipAnimation]);
+    return () => {
+      window.clearInterval(progressTimer);
+    };
+  }, [open, cliLines, initialPrompt]);
 
   if (!open) return null;
 
-  const isReady = progress >= 100;
-
-  const tryCopyPrompt = async (): Promise<boolean> => {
-    try {
-      await navigator.clipboard.writeText(promptText);
-      setCopied(true);
-      setCopyFallbackVisible(false);
-      setTimeout(() => setCopied(false), 2500);
-      return true;
-    } catch {
-      setCopyFallbackVisible(true);
-      return false;
-    }
-  };
+  const isDone = progress >= 100;
+  const currentStage =
+    [...STAGES].reverse().find((stage) => progress >= stage.min) ?? STAGES[0];
 
   const handleFinalizeClick = async () => {
-    await tryCopyPrompt();
-    if (!finalized) {
-      onFinalize(promptText);
-      setFinalized(true);
+    if (!hasCopiedRef.current) {
+      hasCopiedRef.current = true;
+      const copied = await copyToClipboard(initialPrompt);
+      setAutoCopied(copied);
     }
-    const anchor = document.createElement('a');
-    anchor.href = AI_STUDIO_APPS_URL;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
+    window.open('https://aistudio.google.com/', '_blank', 'noopener,noreferrer');
+    onFinalize(initialPrompt);
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="terminal-modal-title"
-    >
-      <div className="w-full max-w-2xl bg-[#09090B] border border-white/15 rounded-2xl overflow-hidden animate-nexo-modal my-6">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08] bg-[#07070A]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Terminal className="w-4 h-4 text-sky-400 shrink-0" />
-            <h2
-              id="terminal-modal-title"
-              className="text-sm font-semibold text-white truncate"
-            >
-              Preparando handoff · {projectName || 'Novo Projeto'}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar terminal"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div className="w-full max-w-2xl rounded-2xl border border-white/[0.12] bg-[#090A0F] p-5 sm:p-6 shadow-2xl space-y-5">
+          {/* Topo de progresso igual ao vídeo 2 */}
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl border border-white/[0.1] bg-white/[0.03] flex items-center justify-center">
+                {isDone ? (
+                  <Check className="w-5 h-5 text-emerald-400" />
+                ) : (
+                  <Sparkles className="w-5 h-5 text-zinc-200 animate-pulse" />
+                )}
+              </div>
+              <div>
+                <h2 className="text-lg sm:text-xl font-display font-bold text-white">
+                  {currentStage.title}
+                </h2>
+                <p className="text-xs text-zinc-400">{currentStage.subtitle}</p>
+              </div>
+            </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
-          {/* Progress bar */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className={isReady ? 'text-emerald-400 font-semibold' : 'text-zinc-300'}>
-                {isReady ? 'Tudo pronto! Finalização liberada' : 'Processando estrutura do projeto...'}
+            <div className="flex items-center gap-3">
+              <div className="text-right tabular-nums">
+                <div className="text-xl sm:text-2xl font-mono font-bold text-white leading-none">
+                  {progress}%
+                </div>
+                <div className="text-[10px] font-mono tracking-[0.14em] text-zinc-500 mt-1">
+                  PROCESSADOS
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+                aria-label="Fechar modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Janela estilo macOS terminal */}
+          <div className="rounded-xl border border-white/[0.1] bg-[#050508] overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.06] bg-[#0C0D12]">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
+              </div>
+              <span className="text-[11px] font-mono text-zinc-500">
+                site-ia-engine — generating
               </span>
-              <span className="font-mono text-white tabular-nums">{progress}%</span>
+              <span className="w-10" />
             </div>
-            <div className="h-2 w-full bg-white/[0.06] rounded-full overflow-hidden">
-              <div
-                style={{ width: `${progress}%` }}
-                className={`h-full transition-all duration-150 ${
-                  isReady ? 'bg-emerald-400' : 'bg-sky-400'
-                }`}
-              />
-            </div>
-          </div>
 
-          {/* Staggered logs */}
-          <div className="bg-[#050507] border border-white/[0.08] rounded-xl p-4 font-mono text-xs space-y-1.5 max-h-40 overflow-y-auto">
-            {LOG_LINES.slice(0, visibleLogs).map((line, i) => (
-              <div key={line} className="flex items-start gap-2 text-zinc-300">
-                <span className="text-sky-400 shrink-0 tabular-nums">
-                  [0{i + 1}]
-                </span>
-                <span>{line}</span>
-              </div>
-            ))}
-            {isReady && (
-              <div className="flex items-center gap-2 text-emerald-400 pt-1">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Blueprint pronto para revisão, cópia e abertura no Google AI Studio.</span>
-              </div>
-            )}
-          </div>
-
-          {/* Editable prompt */}
-          {isReady && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="handoff-prompt-editor" className="text-xs font-medium text-zinc-300">
-                  Prompt revisável (você pode editar antes de copiar)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => void tryCopyPrompt()}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 text-xs text-zinc-200 hover:bg-white/[0.08] transition-colors"
+            <div className="p-4 sm:p-5 min-h-[230px] max-h-[300px] overflow-y-auto font-mono text-xs leading-relaxed text-zinc-300 space-y-1.5">
+              {visibleLines.map((line, index) => (
+                <div
+                  key={`${index}-${line}`}
+                  className={
+                    line.startsWith('✓')
+                      ? 'text-emerald-400'
+                      : line.startsWith('$')
+                        ? 'text-white font-semibold'
+                        : 'text-zinc-300'
+                  }
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? 'Copiado!' : 'Copiar prompt'}
-                </button>
-              </div>
-              <textarea
-                id="handoff-prompt-editor"
-                value={promptText}
-                onChange={(e) => setPromptText(e.target.value)}
-                rows={9}
-                className="w-full p-3.5 text-xs font-mono leading-relaxed rounded-xl bg-[#050507] border border-white/10 text-zinc-200 focus:outline-none focus:border-sky-400/60"
-              />
-              {copyFallbackVisible && (
-                <p className="text-[11px] text-amber-300">
-                  Não foi possível copiar automaticamente neste navegador. Selecione o texto acima
-                  e pressione Ctrl+C / Cmd+C.
-                </p>
+                  {line}
+                </div>
+              ))}
+              {!isDone && (
+                <div className="inline-block w-2 h-4 bg-zinc-300 animate-pulse align-middle" />
               )}
             </div>
-          )}
-
-          {/* Actions */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2 border-t border-white/[0.08]">
-            <button
-              type="button"
-              onClick={() => {
-                if (isReady && !finalized) {
-                  onFinalize(promptText);
-                  setFinalized(true);
-                }
-                onClose();
-              }}
-              className="px-4 py-2.5 rounded-xl border border-white/10 text-xs font-medium text-zinc-300 hover:bg-white/[0.06] transition-colors"
-            >
-              {finalized ? 'Fechar' : 'Salvar e fechar'}
-            </button>
-            <button
-              type="button"
-              disabled={!isReady}
-              onClick={() => void handleFinalizeClick()}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white text-zinc-950 font-semibold text-xs sm:text-sm hover:bg-zinc-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Finalizar meu site profissional
-              <ExternalLink className="w-4 h-4" />
-            </button>
           </div>
+
+          {/* Rodapé igual ao vídeo 2 */}
+          {!isDone ? (
+            <p className="text-center text-[11px] font-mono tracking-[0.14em] text-zinc-500 uppercase">
+              [ NÃO FECHE ESTA JANELA - preparando seu prompt ]
+            </p>
+          ) : (
+            <div className="space-y-3 pt-1">
+              <p className="text-center text-xs text-zinc-300">
+                {autoCopied
+                  ? 'Prompt copiado automaticamente! Abra o Google AI Studio e cole (Ctrl+V).'
+                  : 'Abra o Google AI Studio para criar seu site e cole o prompt copiado.'}
+              </p>
+
+              <button
+                type="button"
+                onClick={handleFinalizeClick}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-200 transition-colors"
+              >
+                <Sparkles className="w-4 h-4" />
+                Finalizar meu site profissional
+                <ExternalLink className="w-4 h-4" />
+              </button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-    </div>
+
+      {/* Toast inferior direito */}
+      {toastVisible && (
+        <div className="fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl border border-white/[0.14] bg-[#0B0C11] px-4 py-3 shadow-2xl flex items-start gap-3">
+          <span className="mt-0.5 w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+          <div className="text-xs leading-snug text-zinc-200">
+            <p className="font-semibold text-white">
+              {autoCopied ? 'Prompt copiado automaticamente!' : 'Prompt pronto!'}
+            </p>
+            <p className="text-zinc-400 mt-0.5">
+              Texto preparado para criar seu site no Google AI Studio.
+            </p>
+          </div>
+        </div>
+      )}
+    </>
   );
 };

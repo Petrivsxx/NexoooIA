@@ -27,15 +27,11 @@ const TERMINAL_LINES = [
   { at: 100, text: '✓ tokens & prompt compiled' },
 ];
 
-async function copyToClipboard(text: string): Promise<boolean> {
-  if (!text) return false;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fallback abaixo para contextos restritos
+function copyToClipboardSync(text: string): void {
+  if (!text) return;
+
+  if (navigator.clipboard?.writeText) {
+    void navigator.clipboard.writeText(text).catch(() => {});
   }
 
   try {
@@ -46,11 +42,10 @@ async function copyToClipboard(text: string): Promise<boolean> {
     textarea.style.opacity = '0';
     document.body.appendChild(textarea);
     textarea.select();
-    const ok = document.execCommand('copy');
+    document.execCommand('copy');
     document.body.removeChild(textarea);
-    return ok;
   } catch {
-    return false;
+    // Ignora falhas de fallback
   }
 }
 
@@ -77,13 +72,15 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
     if (!autoCopiedRef.current && initialPrompt) {
       autoCopiedRef.current = true;
-      void copyToClipboard(initialPrompt).then((ok) => {
-        if (ok) {
-          setShowToast(true);
-          window.setTimeout(() => setShowToast(false), 4500);
-        }
-      });
+      copyToClipboardSync(initialPrompt);
+      setShowToast(true);
+      const toastTimer = window.setTimeout(() => setShowToast(false), 4500);
+      return () => window.clearTimeout(toastTimer);
     }
+  }, [open, initialPrompt, skipAnimation]);
+
+  useEffect(() => {
+    if (!open) return;
 
     if (skipAnimation) {
       setProgress(100);
@@ -104,7 +101,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [open, initialPrompt, skipAnimation]);
+  }, [open, skipAnimation]);
 
   const stage = useMemo(() => {
     if (progress < 30) {
@@ -146,19 +143,13 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-  const handleFinalizeClick = async () => {
-    if (!isDone) return;
-    await copyToClipboard(initialPrompt);
-
-    const popup = window.open(
-      GOOGLE_AI_STUDIO_URL,
-      '_blank',
-      'noopener,noreferrer',
-    );
-    if (!popup) {
-      window.location.assign(GOOGLE_AI_STUDIO_URL);
+  const handleFinalizeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!isDone) {
+      e.preventDefault();
+      return;
     }
 
+    copyToClipboardSync(initialPrompt);
     onFinalize(initialPrompt);
     onFinish?.();
   };
@@ -254,15 +245,19 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               </p>
             )}
 
-            <button
-              type="button"
-              disabled={!isDone}
-              onClick={() => void handleFinalizeClick()}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold bg-white text-zinc-950 disabled:opacity-40 hover:bg-zinc-200 transition-colors"
+            <a
+              href={GOOGLE_AI_STUDIO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!isDone}
+              onClick={handleFinalizeClick}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-200 transition-colors ${
+                !isDone ? 'opacity-40 pointer-events-none' : ''
+              }`}
             >
               <span>Finalizar meu site profissional</span>
               <ExternalLink className="w-3.5 h-3.5" />
-            </button>
+            </a>
 
             <button
               type="button"

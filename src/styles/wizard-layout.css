@@ -29,3 +29,129 @@
   max-height: clamp(260px, 46vh, 560px);
   overflow-y: auto;
 }
+
+/* Grid sutil com vinheta no fundo */
+.nexo-grid-bg {
+  background-color: #07070b;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 58%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 36px 36px, 36px 36px;
+}
+
+/* Glow + feixe de luz no rodapé da sidebar */
+.nexo-sidebar-glow {
+  position: relative;
+  overflow: hidden;
+}
+
+.nexo-sidebar-glow::before {
+  content: "";
+  position: absolute;
+  left: -35%;
+  bottom: 18px;
+  width: 170%;
+  height: 92px;
+  background: linear-gradient(
+    102deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(255, 255, 255, 0.18) 52%,
+    transparent 82%
+  );
+  filter: blur(10px);
+  transform: rotate(-8deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nexo-sidebar-glow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -56px;
+  width: 280px;
+  height: 170px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.08) 45%,
+    transparent 74%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nexo-sidebar-glow > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Card com brilho radial suave no hover */
+.nexo-card-spotlight {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease;
+}
+
+.nexo-card-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: radial-gradient(
+    420px circle at 50% 0%,
+    rgba(255, 255, 255, 0.14),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+
+.nexo-card-spotlight:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.9);
+}
+
+.nexo-card-spotlight:hover::before {
+  opacity: 1;
+}
+
+/* Shimmer de borda / varredura nos botões */
+.nexo-border-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.nexo-border-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 70%
+  );
+  transform: translateX(-130%);
+  animation: nexoShimmerSweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes nexoShimmerSweep {
+  0%, 62% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexo-border-shimmer::after {
+    animation: none;
+    display: none;
+  }
+}

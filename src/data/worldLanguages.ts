@@ -1,0 +1,107 @@
+export interface WorldLanguageOption {
+  code: string;
+  iso: string;
+  label: string;
+  nativeName: string;
+  flag: string;
+  popular?: boolean;
+}
+
+export const WORLD_LANGUAGES: WorldLanguageOption[] = [
+  { code: 'pt-BR', iso: 'PT', label: 'Português (Brasil)', nativeName: 'Português', flag: '🇧🇷', popular: true },
+  { code: 'en-US', iso: 'EN', label: 'Inglês (EUA)', nativeName: 'English', flag: '🇺🇸', popular: true },
+  { code: 'es-ES', iso: 'ES', label: 'Espanhol', nativeName: 'Español', flag: '🇪🇸', popular: true },
+  { code: 'fr-FR', iso: 'FR', label: 'Francês', nativeName: 'Français', flag: '🇫🇷', popular: true },
+  { code: 'it-IT', iso: 'IT', label: 'Italiano', nativeName: 'Italiano', flag: '🇮🇹', popular: true },
+  { code: 'de-DE', iso: 'DE', label: 'Alemão', nativeName: 'Deutsch', flag: '🇩🇪', popular: true },
+  { code: 'pt-PT', iso: 'PT', label: 'Português (Portugal)', nativeName: 'Português', flag: '🇵🇹', popular: true },
+  { code: 'ja-JP', iso: 'JA', label: 'Japonês', nativeName: '日本語', flag: '🇯🇵', popular: true },
+  { code: 'ko-KR', iso: 'KO', label: 'Coreano', nativeName: '한국어', flag: '🇰🇷', popular: true },
+  { code: 'zh-CN', iso: 'ZH', label: 'Chinês (Simplificado)', nativeName: '简体中文', flag: '🇨🇳', popular: true },
+  { code: 'zh-TW', iso: 'ZT', label: 'Chinês (Tradicional)', nativeName: '繁體中文', flag: '🇹🇼' },
+  { code: 'ar-SA', iso: 'AR', label: 'Árabe', nativeName: 'العربية', flag: '🇸🇦', popular: true },
+  { code: 'ru-RU', iso: 'RU', label: 'Russo', nativeName: 'Русский', flag: '🇷🇺' },
+  { code: 'hi-IN', iso: 'HI', label: 'Hindi', nativeName: 'हिन्दी', flag: '🇮🇳' },
+  { code: 'bn-IN', iso: 'BN', label: 'Bengali', nativeName: 'বাংলা', flag: '🇧🇩' },
+  { code: 'pa-IN', iso: 'PA', label: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', flag: '🇮🇳' },
+  { code: 'mr-IN', iso: 'MR', label: 'Marathi', nativeName: 'मराठी', flag: '🇮🇳' },
+  { code: 'te-IN', iso: 'TE', label: 'Telugu', nativeName: 'తెలుగు', flag: '🇮🇳' },
+  { code: 'ta-IN', iso: 'TA', label: 'Tâmil', nativeName: 'தமிழ்', flag: '🇮🇳' },
+  { code: 'ur-PK', iso: 'UR', label: 'Urdu', nativeName: 'اردو', flag: '🇵🇰' },
+  { code: 'tr-TR', iso: 'TR', label: 'Turco', nativeName: 'Türkçe', flag: '🇹🇷' },
+  { code: 'nl-NL', iso: 'NL', label: 'Holandês', nativeName: 'Nederlands', flag: '🇳🇱' },
+  { code: 'sv-SE', iso: 'SV', label: 'Sueco', nativeName: 'Svenska', flag: '🇸🇪' },
+  { code: 'no-NO', iso: 'NO', label: 'Norueguês', nativeName: 'Norsk', flag: '🇳🇴' },
+  { code: 'da-DK', iso: 'DA', label: 'Dinamarquês', nativeName: 'Dansk', flag: '🇩🇰' },
+  { code: 'fi-FI', iso: 'FI', label: 'Finlandês', nativeName: 'Suomi', flag: '🇫🇮' },
+  { code: 'pl-PL', iso: 'PL', label: 'Polonês', nativeName: 'Polski', flag: '🇵🇱' },
+  { code: 'cs-CZ', iso: 'CS', label: 'Tcheco', nativeName: 'Čeština', flag: '🇨🇿' },
+  { code: 'sk-SK', iso: 'SK', label: 'Eslovaco', nativeName: 'Slovenčina', flag: '🇸🇰' },
+  { code: 'hu-HU', iso: 'HU', label: 'Húngaro', nativeName: 'Magyar', flag: '🇭🇺' },
+  { code: 'ro-RO', iso: 'RO', label: 'Romeno', nativeName: 'Română', flag: '🇷🇴' },
+  { code: 'bg-BG', iso: 'BG', label: 'Búlgaro', nativeName: 'Български', flag: '🇧🇬' },
+  { code: 'el-GR', iso: 'EL', label: 'Grego', nativeName: 'Ελληνικά', flag: '🇬🇷' },
+  { code: 'uk-UA', iso: 'UK', label: 'Ucraniano', nativeName: 'Українська', flag: '🇺🇦' },
+  { code: 'hr-HR', iso: 'HR', label: 'Croata', nativeName: 'Hrvatski', flag: '🇭🇷' },
+  { code: 'sr-RS', iso: 'SR', label: 'Sérvio', nativeName: 'Српски', flag: '🇷🇸' },
+  { code: 'sl-SI', iso: 'SL', label: 'Esloveno', nativeName: 'Slovenščina', flag: '🇸🇮' },
+  { code: 'et-EE', iso: 'ET', label: 'Estoniano', nativeName: 'Eesti', flag: '🇪🇪' },
+  { code: 'lv-LV', iso: 'LV', label: 'Letão', nativeName: 'Latviešu', flag: '🇱🇻' },
+  { code: 'lt-LT', iso: 'LT', label: 'Lituano', nativeName: 'Lietuvių', flag: '🇱🇹' },
+  { code: 'ga-IE', iso: 'GA', label: 'Irlandês', nativeName: 'Gaeilge', flag: '🇮🇪' },
+  { code: 'cy-GB', iso: 'CY', label: 'Galês', nativeName: 'Cymraeg', flag: '🏴󠁧󠁢󠁷󠁬󠁳󠁿' },
+  { code: 'is-IS', iso: 'IS', label: 'Islandês', nativeName: 'Íslenska', flag: '🇮🇸' },
+  { code: 'mt-MT', iso: 'MT', label: 'Maltês', nativeName: 'Malti', flag: '🇲🇹' },
+  { code: 'sq-AL', iso: 'SQ', label: 'Albanês', nativeName: 'Shqip', flag: '🇦🇱' },
+  { code: 'mk-MK', iso: 'MK', label: 'Macedônio', nativeName: 'Македонски', flag: '🇲🇰' },
+  { code: 'bs-BA', iso: 'BS', label: 'Bósnio', nativeName: 'Bosanski', flag: '🇧🇦' },
+  { code: 'ca-ES', iso: 'CA', label: 'Catalão', nativeName: 'Català', flag: '🏴' },
+  { code: 'gl-ES', iso: 'GL', label: 'Galego', nativeName: 'Galego', flag: '🇪🇸' },
+  { code: 'eu-ES', iso: 'EU', label: 'Basco', nativeName: 'Euskara', flag: '🇪🇸' },
+  { code: 'he-IL', iso: 'HE', label: 'Hebraico', nativeName: 'עברית', flag: '🇮🇱' },
+  { code: 'fa-IR', iso: 'FA', label: 'Persa (Farsi)', nativeName: 'فارسی', flag: '🇮🇷' },
+  { code: 'th-TH', iso: 'TH', label: 'Tailandês', nativeName: 'ไทย', flag: '🇹🇭' },
+  { code: 'vi-VN', iso: 'VI', label: 'Vietnamita', nativeName: 'Tiếng Việt', flag: '🇻🇳' },
+  { code: 'id-ID', iso: 'ID', label: 'Indonésio', nativeName: 'Bahasa Indonesia', flag: '🇮🇩' },
+  { code: 'ms-MY', iso: 'MS', label: 'Malaio', nativeName: 'Bahasa Melayu', flag: '🇲🇾' },
+  { code: 'tl-PH', iso: 'TL', label: 'Filipino (Tagalo)', nativeName: 'Tagalog', flag: '🇵🇭' },
+  { code: 'km-KH', iso: 'KM', label: 'Khmer', nativeName: 'ភាសាខ្មែរ', flag: '🇰🇭' },
+  { code: 'lo-LA', iso: 'LO', label: 'Laosiano', nativeName: 'ລາວ', flag: '🇱🇦' },
+  { code: 'my-MM', iso: 'MY', label: 'Birmanês', nativeName: 'မြန်မာဘာသာ', flag: '🇲🇲' },
+  { code: 'mn-MN', iso: 'MN', label: 'Mongol', nativeName: 'Монгол', flag: '🇲🇳' },
+  { code: 'ka-GE', iso: 'KA', label: 'Georgiano', nativeName: 'ქართული', flag: '🇬🇪' },
+  { code: 'hy-AM', iso: 'HY', label: 'Armênio', nativeName: 'Հայերեն', flag: '🇦🇲' },
+  { code: 'az-AZ', iso: 'AZ', label: 'Azerbaijano', nativeName: 'Azərbaycan', flag: '🇦🇿' },
+  { code: 'kk-KZ', iso: 'KK', label: 'Cazaque', nativeName: 'Қазақ тілі', flag: '🇰🇿' },
+  { code: 'uz-UZ', iso: 'UZ', label: 'Uzbeque', nativeName: 'Oʻzbek', flag: '🇺🇿' },
+  { code: 'ne-NP', iso: 'NE', label: 'Nepalês', nativeName: 'नेपाली', flag: '🇳🇵' },
+  { code: 'si-LK', iso: 'SI', label: 'Cingalês', nativeName: 'සිංහල', flag: '🇱🇰' },
+  { code: 'sw-KE', iso: 'SW', label: 'Suaíli', nativeName: 'Kiswahili', flag: '🇰🇪' },
+  { code: 'am-ET', iso: 'AM', label: 'Amárico', nativeName: 'አማርኛ', flag: '🇪🇹' },
+  { code: 'zu-ZA', iso: 'ZU', label: 'Zulu', nativeName: 'isiZulu', flag: '🇿🇦' },
+  { code: 'xh-ZA', iso: 'XH', label: 'Xhosa', nativeName: 'isiXhosa', flag: '🇿🇦' },
+  { code: 'af-ZA', iso: 'AF', label: 'Africâner', nativeName: 'Afrikaans', flag: '🇿🇦' },
+  { code: 'yo-NG', iso: 'YO', label: 'Iorubá', nativeName: 'Èdè Yorùbá', flag: '🇳🇬' },
+  { code: 'ig-NG', iso: 'IG', label: 'Igbo', nativeName: 'Igbo', flag: '🇳🇬' },
+  { code: 'ha-NG', iso: 'HA', label: 'Hauçá', nativeName: 'Hausa', flag: '🇳🇬' },
+  { code: 'so-SO', iso: 'SO', label: 'Somali', nativeName: 'Soomaali', flag: '🇸🇴' },
+  { code: 'mg-MG', iso: 'MG', label: 'Malgaxe', nativeName: 'Malagasy', flag: '🇲🇬' },
+  { code: 'rw-RW', iso: 'RW', label: 'Kinyarwanda', nativeName: 'Ikinyarwanda', flag: '🇷🇼' },
+  { code: 'ht-HT', iso: 'HT', label: 'Crioulo Haitiano', nativeName: 'Kreyòl ayisyen', flag: '🇭🇹' },
+  { code: 'eo-EO', iso: 'EO', label: 'Esperanto', nativeName: 'Esperanto', flag: '🌍' },
+  { code: 'la-VA', iso: 'LA', label: 'Latim', nativeName: 'Latina', flag: '🇻🇦' },
+  { code: 'mi-NZ', iso: 'MI', label: 'Maori', nativeName: 'Te Reo Māori', flag: '🇳🇿' },
+  { code: 'sm-WS', iso: 'SM', label: 'Samoano', nativeName: 'Gagana Samoa', flag: '🇼🇸' },
+  { code: 'gd-GB', iso: 'GD', label: 'Gaélico Escocês', nativeName: 'Gàidhlig', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿' },
+  { code: 'yi-YD', iso: 'YI', label: 'Iídiche', nativeName: 'ייִדיש', flag: '🌐' },
+];
+
+export function findLanguageOption(labelOrCode: string): WorldLanguageOption {
+  const normalized = labelOrCode.trim().toLowerCase();
+  return (
+    WORLD_LANGUAGES.find(
+      (item) =>
+        item.label.toLowerCase() === normalized || item.code.toLowerCase() === normalized,
+    ) ?? WORLD_LANGUAGES[0]
+  );
+}

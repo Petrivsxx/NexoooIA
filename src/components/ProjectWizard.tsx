@@ -65,6 +65,8 @@ import type { LocalLead, ProjectItem } from '../types/nexo';
 import { PALETTE_OPTIONS } from './PalettePicker';
 import { TerminalModal } from './TerminalModal';
 import { GoogleMapsLeadsPanel } from './GoogleMapsLeadsPanel';
+import { LanguageSelectPanel } from './LanguageSelectPanel';
+import { findLanguageOption, type WorldLanguageOption } from '../data/worldLanguages';
 import { translateApproachBlocks } from '../services/translateApproach';
 
 export interface WizardNicheItem {
@@ -655,15 +657,6 @@ function NicheIcon({ label }: { label: string }) {
   return <Building2 className={cls} />;
 }
 
-const LANGUAGES = [
-  'Português (Brasil)',
-  'Inglês',
-  'Espanhol',
-  'Francês',
-  'Italiano',
-  'Português (Portugal)',
-];
-
 const STEPS = [
   { code: '01', num: 1, label: 'Leads', sub: 'Nicho e prospecção', percent: 33 },
   { code: '02', num: 2, label: 'Negócio', sub: 'Dados e paleta', percent: 66 },
@@ -1015,7 +1008,9 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const [sendHighReady, setSendHighReady] = useState(false);
   const [stepByStep, setStepByStep] = useState(true);
   const [readyLink, setReadyLink] = useState('');
-  const [language, setLanguage] = useState('Português (Brasil)');
+  const [selectedLang, setSelectedLang] = useState<WorldLanguageOption>(() =>
+    findLanguageOption('Português (Brasil)'),
+  );
   const [translating, setTranslating] = useState(false);
   const [translationError, setTranslationError] = useState<string | null>(null);
   const [translatedScript, setTranslatedScript] = useState<Record<string, string>>({});
@@ -1138,6 +1133,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     ];
   }, [projectName, niche, city, clientName, sendHighReady, readyLink, currentSiteUrl]);
 
+  const hasTranslatedScript = Object.keys(translatedScript).length > 0;
+
   const fullWhatsappMessage = useMemo(
     () => baseBlocks.map((b) => translatedScript[b.key] ?? b.text).join('\n\n'),
     [baseBlocks, translatedScript],
@@ -1145,7 +1142,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
   const handleTranslate = async () => {
     setTranslationError(null);
-    if (language === 'Português (Brasil)') {
+    if (selectedLang.code === 'pt-BR') {
       setTranslatedScript({});
       return;
     }
@@ -1154,7 +1151,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     try {
       const translated = await translateApproachBlocks(
         baseBlocks.map((b) => ({ key: b.key, text: b.text })),
-        language,
+        selectedLang.code,
       );
       setTranslatedScript(translated);
     } catch {
@@ -1162,6 +1159,12 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     } finally {
       setTranslating(false);
     }
+  };
+
+  const handleResetToPortuguese = () => {
+    setSelectedLang(findLanguageOption('Português (Brasil)'));
+    setTranslatedScript({});
+    setTranslationError(null);
   };
 
   const copyBlock = (key: string, text: string) => {
@@ -1196,7 +1199,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
       currentSiteUrl,
       sendHighReady,
       readyLink: (readyLink || currentSiteUrl).trim(),
-      language,
+      language: selectedLang.label,
       translatedScript,
       offerSummary,
     });
@@ -1850,25 +1853,33 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                 <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-white/10 bg-[#0b0b10] p-3.5">
                   <Languages className="w-4 h-4 text-zinc-400 shrink-0" />
                   <span className="text-[11px] font-mono text-zinc-400">Idioma da abordagem</span>
-                  <select
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    className="rounded-lg bg-[#050508] border border-white/12 px-3 py-1.5 text-xs text-white"
-                  >
-                    {LANGUAGES.map((lang) => (
-                      <option key={lang} value={lang} className="bg-[#09090d]">
-                        {lang}
-                      </option>
-                    ))}
-                  </select>
+                  <LanguageSelectPanel
+                    value={selectedLang.label}
+                    onChange={(option) => {
+                      setSelectedLang(option);
+                      if (option.code === 'pt-BR') {
+                        setTranslatedScript({});
+                        setTranslationError(null);
+                      }
+                    }}
+                  />
                   <button
                     type="button"
                     disabled={translating}
                     onClick={() => void handleTranslate()}
-                    className="px-3.5 py-1.5 rounded-lg border border-white/15 text-xs font-medium text-white hover:bg-white/[0.06] disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl border border-white/15 bg-white/[0.04] text-xs font-medium text-white hover:bg-white/[0.1] disabled:opacity-50 transition-colors"
                   >
                     {translating ? 'Traduzindo...' : 'Traduzir'}
                   </button>
+                  {(hasTranslatedScript || selectedLang.code !== 'pt-BR') && (
+                    <button
+                      type="button"
+                      onClick={handleResetToPortuguese}
+                      className="px-3 py-2 rounded-xl border border-white/10 text-xs text-zinc-300 hover:text-white hover:bg-white/[0.05] transition-colors"
+                    >
+                      Voltar PT-BR
+                    </button>
+                  )}
                   {translationError && (
                     <span className="text-[11px] text-amber-300">{translationError}</span>
                   )}

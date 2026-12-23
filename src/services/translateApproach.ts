@@ -1,54 +1,55 @@
-const LANGUAGE_PAIR_MAP: Record<string, string> = {
-  'Português (Brasil)': 'pt-BR',
-  'Português (Portugal)': 'pt-PT',
-  'Inglês': 'en-US',
-  'Espanhol': 'es-ES',
-  'Francês': 'fr-FR',
-  'Italiano': 'it-IT',
-};
-
 export interface ApproachBlockInput {
   key: string;
   text: string;
 }
 
+async function requestMyMemory(text: string, targetCode: string): Promise<string | null> {
+  const params = new URLSearchParams({
+    q: text,
+    langpair: `pt-BR|${targetCode}`,
+  });
+  const response = await fetch(`https://api.mymemory.translated.net/get?${params.toString()}`);
+  if (!response.ok) return null;
+
+  const payload = (await response.json()) as {
+    responseData?: { translatedText?: string };
+  };
+  const translated = payload.responseData?.translatedText?.trim();
+  if (!translated) return null;
+
+  const upper = translated.toUpperCase();
+  if (
+    upper.includes('MYMEMORY WARNING') ||
+    upper.includes('INVALID LANGUAGE PAIR') ||
+    upper.includes('NO QUERY SPECIFIED')
+  ) {
+    return null;
+  }
+  return translated;
+}
+
 export async function translateApproachBlocks(
   blocks: ApproachBlockInput[],
-  targetLanguageLabel: string,
+  targetCode: string,
 ): Promise<Record<string, string>> {
-  if (targetLanguageLabel === 'Português (Brasil)') {
+  if (!targetCode || targetCode === 'pt-BR') {
     return {};
   }
 
-  const targetCode = LANGUAGE_PAIR_MAP[targetLanguageLabel];
-  if (!targetCode) {
-    throw new Error('Idioma não suportado.');
-  }
+  const shortCode = targetCode.split('-')[0];
 
   const entries = await Promise.all(
     blocks.map(async (block) => {
       try {
-        const params = new URLSearchParams({
-          q: block.text,
-          langpair: `pt-BR|${targetCode}`,
-        });
-        const response = await fetch(
-          `https://api.mymemory.translated.net/get?${params.toString()}`,
-        );
-        if (!response.ok) {
-          return [block.key, block.text] as const;
+        const primary = await requestMyMemory(block.text, targetCode);
+        if (primary) return [block.key, primary] as const;
+
+        if (shortCode && shortCode !== targetCode) {
+          const fallback = await requestMyMemory(block.text, shortCode);
+          if (fallback) return [block.key, fallback] as const;
         }
 
-        const payload = (await response.json()) as {
-          responseData?: { translatedText?: string };
-        };
-        const translated = payload.responseData?.translatedText?.trim();
-        const looksBroken =
-          !translated ||
-          translated.toUpperCase().includes('MYMEMORY WARNING') ||
-          translated.toUpperCase().includes('INVALID LANGUAGE PAIR');
-
-        return [block.key, looksBroken ? block.text : translated] as const;
+        return [block.key, block.text] as const;
       } catch {
         return [block.key, block.text] as const;
       }

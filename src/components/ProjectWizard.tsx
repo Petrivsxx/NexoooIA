@@ -33,7 +33,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { LocalLead, ProjectItem, WizardState } from '../types/nexo';
-import { BRAZIL_STATE_UF, COUNTRIES_DATA, NICHE_OPTIONS } from '../lib/nexoData';
+import { BRAZIL_STATE_UF, COUNTRIES_DATA } from '../lib/nexoData';
+import { ALL_NEXO_NICHES } from '../../lib/nexo-niches';
 import {
   buildPreSaleScript,
   buildProjectPrompt,
@@ -75,14 +76,21 @@ const COLOR_PRESETS = [
   { name: 'Minimal P&B', primary: '#F4F4F5', secondary: '#18181B' },
 ];
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 function getNicheIcon(niche: string): React.ComponentType<{ className?: string }> {
-  const lower = niche.toLowerCase();
-  if (lower.includes('açaí') || lower.includes('acai')) return Sparkle;
+  const lower = normalizeSearchText(niche);
+  if (lower.includes('acai')) return Sparkle;
   if (lower.includes('hamburg')) return Utensils;
   if (lower.includes('barbearia')) return Scissors;
-  if (lower.includes('odont') || lower.includes('clínica') || lower.includes('clinica'))
-    return Stethoscope;
-  if (lower.includes('estética') || lower.includes('estetica')) return Sparkles;
+  if (lower.includes('odont') || lower.includes('clinica')) return Stethoscope;
+  if (lower.includes('estetica')) return Sparkles;
   if (lower.includes('pizza')) return Pizza;
   if (lower.includes('japon')) return Utensils;
   if (lower.includes('academia') || lower.includes('personal')) return Dumbbell;
@@ -90,11 +98,11 @@ function getNicheIcon(niche: string): React.ComponentType<{ className?: string }
   if (lower.includes('advoc')) return Scale;
   if (lower.includes('contab')) return Calculator;
   if (lower.includes('imobil')) return Building2;
-  if (lower.includes('auto') || lower.includes('mecân') || lower.includes('mecan')) return Wrench;
+  if (lower.includes('auto') || lower.includes('mecan')) return Wrench;
   if (lower.includes('celular')) return Smartphone;
-  if (lower.includes('café') || lower.includes('cafe')) return Coffee;
+  if (lower.includes('cafe')) return Coffee;
   if (lower.includes('fisio') || lower.includes('pilates')) return Activity;
-  if (lower.includes('salão') || lower.includes('beleza')) return Brush;
+  if (lower.includes('salao') || lower.includes('beleza')) return Brush;
   if (lower.includes('constr') || lower.includes('reform')) return Hammer;
   if (lower.includes('hotel') || lower.includes('pousada')) return BedDouble;
   if (lower.includes('local')) return Store;
@@ -103,7 +111,6 @@ function getNicheIcon(niche: string): React.ComponentType<{ className?: string }
 
 const ibgeCitiesCache = new Map<string, string[]>();
 
-// Steps: 0 = Chooser (Site/App), 1 = Nicho, 2 = Leads, 3 = Negócio, 4 = Abordagem
 type WizardStep = 0 | 1 | 2 | 3 | 4;
 
 export const ProjectWizard: React.FC<ProjectWizardProps> = ({
@@ -116,6 +123,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [step]);
+
   const [wizard, setWizard] = useState<WizardState>(() =>
     initialProject
       ? {
@@ -196,14 +204,10 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
         }
       })
       .catch(() => {
-        if (!cancelled) {
-          setIbgeCities(null);
-        }
+        if (!cancelled) setIbgeCities(null);
       })
       .finally(() => {
-        if (!cancelled) {
-          setLoadingCities(false);
-        }
+        if (!cancelled) setLoadingCities(false);
       });
 
     return () => {
@@ -212,24 +216,28 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   }, [wizard.country, wizard.state]);
 
   const availableCities = useMemo(
-    () => (wizard.country === 'Brasil' && ibgeCities && ibgeCities.length > 0 ? ibgeCities : fallbackCities),
+    () =>
+      wizard.country === 'Brasil' && ibgeCities && ibgeCities.length > 0
+        ? ibgeCities
+        : fallbackCities,
     [wizard.country, ibgeCities, fallbackCities],
   );
 
   useEffect(() => {
     if (availableCities.length === 0) return;
     if (!availableCities.includes(wizard.city)) {
-      const preferred = fallbackCities[0] && availableCities.includes(fallbackCities[0])
-        ? fallbackCities[0]
-        : availableCities[0];
+      const preferred =
+        fallbackCities[0] && availableCities.includes(fallbackCities[0])
+          ? fallbackCities[0]
+          : availableCities[0];
       setWizard((prev) => (prev.city === preferred ? prev : { ...prev, city: preferred }));
     }
   }, [availableCities, fallbackCities, wizard.city]);
 
   const filteredNiches = useMemo(() => {
-    const q = nicheSearch.trim().toLowerCase();
-    if (!q) return NICHE_OPTIONS;
-    return NICHE_OPTIONS.filter((n) => n.toLowerCase().includes(q));
+    const q = normalizeSearchText(nicheSearch);
+    if (!q) return ALL_NEXO_NICHES;
+    return ALL_NEXO_NICHES.filter((n) => normalizeSearchText(n).includes(q));
   }, [nicheSearch]);
 
   const scriptBlocks = useMemo(() => buildPreSaleScript(wizard), [wizard]);
@@ -290,10 +298,10 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     }
   };
 
-  const handleCopyBlock = async (blockNum: string, content: string) => {
+  const handleCopyBlock = async (blockKey: string, content: string) => {
     try {
       await navigator.clipboard.writeText(content);
-      setCopiedBlock(blockNum);
+      setCopiedBlock(blockKey);
       setTimeout(() => setCopiedBlock(null), 1800);
     } catch {
       setCopiedBlock(null);
@@ -342,7 +350,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     onProjectSaved();
   };
 
-  // STEP 0 — Centered Chooser matching video 00:56 & 01:32
   if (step === 0) {
     return (
       <div className="max-w-4xl mx-auto py-8 sm:py-12 space-y-10 animate-nexo-in">
@@ -468,11 +475,9 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     { num: 4, code: 'ETAPA 3', label: 'Abordagem' },
   ];
 
-  // Persistent 2-Column Wizard Layout matching video 01:14–01:50
   return (
     <div className="max-w-6xl mx-auto animate-nexo-in">
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        {/* Left Progress Rail */}
         <aside className="w-full lg:w-64 shrink-0 lg:sticky lg:top-20 space-y-4">
           <div className="rounded-2xl border border-white/[0.08] bg-[#08080B] p-5 space-y-5">
             <div>
@@ -506,7 +511,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
               </div>
             </div>
 
-            {/* Vertical steps */}
             <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
               <button
                 type="button"
@@ -565,7 +569,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
             </button>
           </div>
 
-          {/* Summary Box */}
           <div className="rounded-2xl border border-white/[0.08] bg-[#08080B] p-4 space-y-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-zinc-500">Nicho</span>
@@ -599,13 +602,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
           </div>
         </aside>
 
-        {/* Right Panel */}
         <div className="flex-1 min-w-0 w-full space-y-5">
           <div
             key={step}
             className="rounded-2xl border border-white/[0.08] bg-[#08080B] p-6 sm:p-8 min-h-[420px] animate-nexo-in"
           >
-            {/* STEP 1 — NICHO GRID (matching video 01:37-01:50) */}
             {step === 1 && (
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -665,23 +666,25 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                     );
                   })}
 
-                  {nicheSearch.trim() && !filteredNiches.includes(nicheSearch.trim()) && (
-                    <button
-                      type="button"
-                      onClick={() => setWizard((p) => ({ ...p, niche: nicheSearch.trim() }))}
-                      className="p-3.5 rounded-xl border border-white/30 bg-white/[0.06] text-left flex flex-col gap-2.5 text-white"
-                    >
-                      <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                        <Home className="w-4 h-4" />
-                      </span>
-                      <span className="text-xs leading-snug">Usar "{nicheSearch.trim()}"</span>
-                    </button>
-                  )}
+                  {nicheSearch.trim() &&
+                    !filteredNiches.some(
+                      (n) => normalizeSearchText(n) === normalizeSearchText(nicheSearch),
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => setWizard((p) => ({ ...p, niche: nicheSearch.trim() }))}
+                        className="p-3.5 rounded-xl border border-white/30 bg-white/[0.06] text-left flex flex-col gap-2.5 text-white"
+                      >
+                        <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+                          <Home className="w-4 h-4" />
+                        </span>
+                        <span className="text-xs leading-snug">Usar &quot;{nicheSearch.trim()}&quot;</span>
+                      </button>
+                    )}
                 </div>
               </div>
             )}
 
-            {/* STEP 2 — LEADS */}
             {step === 2 && (
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -698,7 +701,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                     </p>
                   </div>
 
-                  {/* Selected niche chip with TROCAR */}
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/[0.12] bg-white/[0.03] shrink-0">
                     <span className="text-xs text-white font-medium">{wizard.niche}</span>
                     <button
@@ -711,7 +713,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   </div>
                 </div>
 
-                {/* Segmented switch: Prospecção Inteligente | Google Maps */}
                 <div className="inline-flex p-1 rounded-xl border border-white/[0.1] bg-[#050507]">
                   <button
                     type="button"
@@ -738,7 +739,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   </button>
                 </div>
 
-                {/* Region selectors */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label
@@ -771,57 +771,58 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       ))}
                     </select>
                   </div>
+
                   <div>
                     <label
                       htmlFor="wiz-state-select"
                       className="block text-[10px] font-mono tracking-[0.12em] text-zinc-500 uppercase mb-1.5"
                     >
-                      Estado ({availableStates.length})
+                      Estado
                     </label>
                     <select
                       id="wiz-state-select"
                       value={wizard.state}
                       onChange={(e) => {
                         const nextState = e.target.value;
-                        const firstCity = COUNTRIES_DATA[wizard.country][nextState]?.[0] ?? '';
+                        const nextCities = COUNTRIES_DATA[wizard.country]?.[nextState] ?? [];
                         setNeighborhood('');
-                        setWizard((p) => ({ ...p, state: nextState, city: firstCity }));
+                        setWizard((p) => ({
+                          ...p,
+                          state: nextState,
+                          city: nextCities[0] ?? '',
+                        }));
                       }}
                       className="w-full px-3 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white focus:outline-none focus:border-white/30"
                     >
-                      {availableStates.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
+                      {availableStates.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
                         </option>
                       ))}
                     </select>
                   </div>
+
                   <div>
                     <label
                       htmlFor="wiz-city-select"
-                      className="flex items-center justify-between text-[10px] font-mono tracking-[0.12em] text-zinc-500 uppercase mb-1.5"
+                      className="block text-[10px] font-mono tracking-[0.12em] text-zinc-500 uppercase mb-1.5"
                     >
-                      <span>Cidade</span>
-                      <span className="tabular-nums text-zinc-400">
-                        {loadingCities ? 'carregando...' : `${availableCities.length} cidades`}
-                      </span>
+                      {loadingCities ? 'Cidade (IBGE...)' : 'Cidade'}
                     </label>
                     <select
                       id="wiz-city-select"
                       value={wizard.city}
-                      onChange={(e) => {
-                        setNeighborhood('');
-                        setWizard((p) => ({ ...p, city: e.target.value }));
-                      }}
+                      onChange={(e) => setWizard((p) => ({ ...p, city: e.target.value }))}
                       className="w-full px-3 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white focus:outline-none focus:border-white/30"
                     >
-                      {availableCities.map((city) => (
-                        <option key={city} value={city}>
-                          {city}
+                      {availableCities.map((ct) => (
+                        <option key={ct} value={ct}>
+                          {ct}
                         </option>
                       ))}
                     </select>
                   </div>
+
                   <div>
                     <label
                       htmlFor="wiz-neighborhood-input"
@@ -834,378 +835,181 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       type="text"
                       value={neighborhood}
                       onChange={(e) => setNeighborhood(e.target.value)}
-                      placeholder="Ex.: Centro, Moema..."
+                      placeholder="Ex.: Centro"
                       className="w-full px-3 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30"
                     />
                   </div>
                 </div>
 
-                {/* Real Google Maps Places Search */}
-                <GoogleMapsLeadsPanel
-                  niche={wizard.niche}
-                  country={wizard.country}
-                  state={wizard.state}
-                  city={wizard.city}
-                  neighborhood={neighborhood}
-                  leads={leads}
-                  selectedLeadId={wizard.selectedLeadId}
-                  onLeadsChange={setLeads}
-                  onSelectLead={handleSelectLead}
-                  onExportCsv={handleExportCsv}
-                  googleMapsUrl={googleMapsUrl}
-                />
+                {wizard.mapsMode ? (
+                  <GoogleMapsLeadsPanel
+                    niche={wizard.niche}
+                    city={wizard.city}
+                    state={wizard.state}
+                    country={wizard.country}
+                    neighborhood={neighborhood}
+                    leads={leads}
+                    selectedLeadId={wizard.selectedLeadId}
+                    onSelectLead={handleSelectLead}
+                    onLeadsChange={setLeads}
+                    onExportCsv={handleExportCsv}
+                    googleMapsUrl={googleMapsUrl}
+                  />
+                ) : (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#050507] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-zinc-400">
+                    <span>
+                      Leads encontrados: <strong className="text-white">{leads.length}</strong> em{' '}
+                      {wizard.city} - {wizard.state}
+                    </span>
+                    <a
+                      href={googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-white hover:underline"
+                    >
+                      <MapPin className="w-3.5 h-3.5" />
+                      Abrir busca no Google Maps
+                    </a>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* STEP 3 — NEGÓCIO (matching crisp 02 layout) */}
             {step === 3 && (
-              <div className="space-y-7 relative">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-[10px] font-mono tracking-[0.14em] text-zinc-500 uppercase mb-1">
-                      ETAPA 02 · IDENTIDADE
-                    </p>
-                    <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-white">
-                      Conte sobre o seu negócio
-                    </h1>
-                    <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                      Defina o nome da marca, paleta de cores e contato para gerar um projeto exato.
-                    </p>
-                  </div>
-                  <span className="text-3xl font-display font-bold text-white/10 select-none tabular-nums">
-                    02
-                  </span>
+              <div className="space-y-6">
+                <div>
+                  <p className="text-[10px] font-mono tracking-[0.14em] text-zinc-500 uppercase mb-1">
+                    ETAPA 02 · IDENTIDADE
+                  </p>
+                  <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-white">
+                    Dados do negócio
+                  </h1>
+                  <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                    Defina nome, contato e paleta para montar o prompt do projeto.
+                  </p>
                 </div>
 
-                {/* Identidade */}
-                <div className="space-y-3 pt-4 border-t border-white/[0.06]">
-                  <p className="text-[10px] font-mono tracking-[0.14em] text-zinc-400 uppercase">
-                    Identidade
-                  </p>
-                  <div>
-                    <label htmlFor="wiz-name" className="block text-xs text-zinc-300 mb-1.5">
-                      Nome do site / marca *
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[10px] font-mono tracking-[0.12em] text-zinc-500 uppercase mb-1.5">
+                      Nome do site ou empresa *
                     </label>
                     <input
-                      id="wiz-name"
                       type="text"
                       value={wizard.siteName}
                       onChange={(e) => setWizard((p) => ({ ...p, siteName: e.target.value }))}
-                      placeholder={`Ex.: ${wizard.niche} Prime`}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30"
+                      placeholder="Ex.: Barbearia Imperial"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white focus:outline-none focus:border-white/30"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-mono tracking-[0.12em] text-zinc-500 uppercase mb-1.5">
+                      WhatsApp / Telefone
+                    </label>
+                    <input
+                      type="text"
+                      value={wizard.phone}
+                      onChange={(e) => setWizard((p) => ({ ...p, phone: e.target.value }))}
+                      placeholder="Ex.: (43) 99999-9999"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white focus:outline-none focus:border-white/30"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-mono tracking-[0.12em] text-zinc-500 uppercase mb-1.5">
+                      Endereço
+                    </label>
+                    <input
+                      type="text"
+                      value={wizard.address}
+                      onChange={(e) => setWizard((p) => ({ ...p, address: e.target.value }))}
+                      placeholder="Rua, número e bairro"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white focus:outline-none focus:border-white/30"
                     />
                   </div>
                 </div>
 
-                {/* Identidade visual */}
-                <div className="space-y-4 pt-4 border-t border-white/[0.06]">
-                  <p className="text-[10px] font-mono tracking-[0.14em] text-zinc-400 uppercase">
-                    Identidade visual
-                  </p>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {COLOR_PRESETS.map((preset) => {
-                      const active =
-                        wizard.primaryColor.toLowerCase() === preset.primary.toLowerCase() &&
-                        wizard.secondaryColor.toLowerCase() === preset.secondary.toLowerCase();
-                      return (
-                        <button
-                          key={preset.name}
-                          type="button"
-                          onClick={() =>
-                            setWizard((p) => ({
-                              ...p,
-                              primaryColor: preset.primary,
-                              secondaryColor: preset.secondary,
-                            }))
-                          }
-                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-colors ${
-                            active
-                              ? 'border-white/40 bg-white/[0.08] text-white'
-                              : 'border-white/[0.08] bg-[#050507] text-zinc-400 hover:text-white hover:border-white/20'
-                          }`}
-                        >
-                          <span className="inline-flex -space-x-1 shrink-0">
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-white/20"
-                              style={{ backgroundColor: preset.primary }}
-                            />
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-white/20"
-                              style={{ backgroundColor: preset.secondary }}
-                            />
-                          </span>
-                          <span className="text-[11px] truncate">{preset.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs text-zinc-300 mb-1.5">Cor principal</label>
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="color"
-                          value={wizard.primaryColor}
-                          onChange={(e) =>
-                            setWizard((p) => ({ ...p, primaryColor: e.target.value }))
-                          }
-                          aria-label="Seletor de cor principal"
-                          className="w-11 h-10 rounded-lg border border-white/15 bg-transparent cursor-pointer shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={wizard.primaryColor}
-                          onChange={(e) =>
-                            setWizard((p) => ({ ...p, primaryColor: e.target.value }))
-                          }
-                          className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-[#050507] border border-white/[0.1] text-white"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs text-zinc-300 mb-1.5">Cor secundária</label>
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="color"
-                          value={wizard.secondaryColor}
-                          onChange={(e) =>
-                            setWizard((p) => ({ ...p, secondaryColor: e.target.value }))
-                          }
-                          aria-label="Seletor de cor secundária"
-                          className="w-11 h-10 rounded-lg border border-white/15 bg-transparent cursor-pointer shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={wizard.secondaryColor}
-                          onChange={(e) =>
-                            setWizard((p) => ({ ...p, secondaryColor: e.target.value }))
-                          }
-                          className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-[#050507] border border-white/[0.1] text-white"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-[10px] font-mono tracking-[0.14em] text-zinc-500 uppercase mb-2">
-                      PRÉ-VISUALIZAÇÃO DA PALETA
-                    </p>
-                    <div className="rounded-xl border border-white/[0.1] overflow-hidden flex h-12">
-                      <div
-                        className="flex-1 flex items-center justify-center text-xs font-mono font-semibold text-white/95"
-                        style={{ backgroundColor: wizard.primaryColor }}
-                      >
-                        {wizard.primaryColor}
-                      </div>
-                      <div
-                        className="flex-1 flex items-center justify-center text-xs font-mono font-semibold text-white/95"
-                        style={{ backgroundColor: wizard.secondaryColor }}
-                      >
-                        {wizard.secondaryColor}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Contato e localização */}
-                <div className="space-y-4 pt-4 border-t border-white/[0.06]">
-                  <p className="text-[10px] font-mono tracking-[0.14em] text-zinc-400 uppercase">
-                    Contato e localização
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="sm:col-span-2">
-                      <label htmlFor="wiz-address" className="block text-xs text-zinc-300 mb-1.5">
-                        Endereço completo
-                      </label>
-                      <input
-                        id="wiz-address"
-                        type="text"
-                        value={wizard.address}
-                        onChange={(e) => setWizard((p) => ({ ...p, address: e.target.value }))}
-                        placeholder={`Ex.: Av. Principal, 100 - ${wizard.city}`}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="wiz-phone" className="block text-xs text-zinc-300 mb-1.5">
-                        Telefone / WhatsApp
-                      </label>
-                      <input
-                        id="wiz-phone"
-                        type="text"
-                        value={wizard.phone}
-                        onChange={(e) => setWizard((p) => ({ ...p, phone: e.target.value }))}
-                        placeholder="(11) 99999-9999"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="wiz-site" className="block text-xs text-zinc-300 mb-1.5">
-                        Site atual (opcional)
-                      </label>
-                      <input
-                        id="wiz-site"
-                        type="text"
-                        value={wizard.currentWebsite}
-                        onChange={(e) =>
-                          setWizard((p) => ({ ...p, currentWebsite: e.target.value }))
+                <div className="space-y-2">
+                  <span className="block text-[10px] font-mono tracking-[0.12em] text-zinc-500 uppercase">
+                    Paleta de cores
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {COLOR_PRESETS.map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() =>
+                          setWizard((p) => ({
+                            ...p,
+                            primaryColor: preset.primary,
+                            secondaryColor: preset.secondary,
+                          }))
                         }
-                        placeholder="https://siteantigo.com.br"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#050507] border border-white/[0.1] text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30"
-                      />
-                    </div>
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/[0.1] bg-[#050507] text-xs text-zinc-300 hover:border-white/30"
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: preset.primary }}
+                        />
+                        {preset.name}
+                      </button>
+                    ))}
                   </div>
                 </div>
-
-                {stepError && <p className="text-xs text-rose-400">{stepError}</p>}
               </div>
             )}
 
-            {/* STEP 4 — ABORDAGEM (matching video 01:14-01:30) */}
             {step === 4 && (
               <div className="space-y-6">
-                <div>
-                  <p className="text-[10px] font-mono tracking-[0.14em] text-zinc-500 uppercase mb-1">
-                    ETAPA 03 · ABORDAGEM
-                  </p>
-                  <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-white">
-                    Sua abordagem profissional
-                  </h1>
-                  <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                    Mensagens prontas em 5 blocos para copiar individualmente ou disparar no
-                    WhatsApp.
-                  </p>
-                </div>
-
-                {/* Summary Bar */}
-                <div className="rounded-xl border border-white/[0.08] bg-[#050507] p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-mono uppercase tracking-[0.12em] text-zinc-500">
-                      Marca
-                    </span>
-                    <span className="block text-white font-semibold truncate mt-0.5">
-                      {wizard.siteName || `${wizard.niche} ${wizard.city}`}
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-mono uppercase tracking-[0.12em] text-zinc-500">
-                      Nicho
-                    </span>
-                    <span className="block text-zinc-200 truncate mt-0.5">{wizard.niche}</span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-mono uppercase tracking-[0.12em] text-zinc-500">
-                      Endereço
-                    </span>
-                    <span className="block text-zinc-200 truncate mt-0.5">
-                      {wizard.address || wizard.city}
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-mono uppercase tracking-[0.12em] text-zinc-500">
-                      Objetivo
-                    </span>
-                    <span className="block text-zinc-200 truncate mt-0.5">
-                      {wizard.type === 'app' ? 'App Mobile PWA' : 'Site Conversão'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Controls Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 text-zinc-950 font-semibold text-xs hover:bg-emerald-400 transition-colors"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      Enviar no WhatsApp
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() => setStepByStepMode((prev) => !prev)}
-                      className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${
-                        stepByStepMode
-                          ? 'border-white/30 bg-white/[0.08] text-white'
-                          : 'border-white/[0.1] bg-[#050507] text-zinc-400'
-                      }`}
-                    >
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          stepByStepMode ? 'bg-emerald-400' : 'bg-zinc-600'
-                        }`}
-                      />
-                      Por etapas
-                    </button>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-mono tracking-[0.14em] text-zinc-500 uppercase mb-1">
+                      ETAPA 03 · ABORDAGEM
+                    </p>
+                    <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-white">
+                      Mensagens para WhatsApp
+                    </h1>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <select
-                      aria-label="Idioma do script"
-                      value={wizard.scriptLanguage}
-                      onChange={(e) =>
-                        setWizard((p) => ({
-                          ...p,
-                          scriptLanguage: e.target.value as WizardState['scriptLanguage'],
-                        }))
-                      }
-                      className="px-3 py-2 text-xs rounded-xl bg-[#050507] border border-white/[0.1] text-zinc-200"
-                    >
-                      <option value="pt-BR">Português (BR)</option>
-                      <option value="en-US">English</option>
-                      <option value="es-ES">Español</option>
-                    </select>
                     <button
                       type="button"
-                      onClick={() => void handleCopyAll()}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-xl border border-white/[0.12] text-zinc-200 hover:bg-white/[0.06] transition-colors"
+                      onClick={() => setStepByStepMode((v) => !v)}
+                      className="px-3 py-2 rounded-xl border border-white/[0.1] bg-white/[0.03] text-xs text-zinc-300 hover:text-white"
                     >
-                      {copiedAll ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
+                      {stepByStepMode ? 'Modo: 1ª mensagem' : 'Modo: Completo'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyAll}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/[0.1] bg-white/[0.03] text-xs text-white hover:bg-white/[0.08]"
+                    >
+                      {copiedAll ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       {copiedAll ? 'Copiado' : 'Copiar tudo'}
                     </button>
                   </div>
                 </div>
 
-                {/* 5 Numbered Cards with Individual Copy */}
                 <div className="space-y-3">
-                  {scriptBlocks.map((block) => {
-                    const isCopied = copiedBlock === block.number;
+                  {scriptBlocks.map((block, idx) => {
+                    const blockKey = String(idx);
                     return (
                       <div
-                        key={block.number}
+                        key={blockKey}
                         className="rounded-xl border border-white/[0.08] bg-[#050507] p-4 space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-white">
-                            <span className="font-mono text-zinc-500 mr-1.5">
-                              {block.number}.
-                            </span>
-                            {block.title}
-                          </p>
+                          <span className="text-xs font-semibold text-white">{block.title}</span>
                           <button
                             type="button"
-                            onClick={() => void handleCopyBlock(block.number, block.content)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/[0.1] text-[11px] text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+                            onClick={() => handleCopyBlock(blockKey, block.content)}
+                            className="text-xs text-zinc-400 hover:text-white"
                           >
-                            {isCopied ? (
-                              <Check className="w-3 h-3 text-emerald-400" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                            {isCopied ? 'Copiado' : 'Copiar'}
+                            {copiedBlock === blockKey ? 'Copiado' : 'Copiar'}
                           </button>
                         </div>
-                        <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed whitespace-pre-line">
+                        <p className="text-xs text-zinc-300 whitespace-pre-wrap leading-relaxed">
                           {block.content}
                         </p>
                       </div>
@@ -1213,27 +1017,39 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   })}
                 </div>
 
-                {/* Final full-width white button */}
-                <button
-                  type="button"
-                  onClick={() => setTerminalOpen(true)}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white text-zinc-950 font-bold text-sm hover:bg-zinc-200 transition-colors shadow-[0_0_28px_rgba(255,255,255,0.14)]"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  {wizard.type === 'app'
-                    ? 'Agora sim — gerar o app com IA'
-                    : 'Agora sim — gerar o site com IA'}
-                </button>
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Abrir no WhatsApp
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => setTerminalOpen(true)}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-sm font-semibold text-zinc-950 hover:bg-zinc-200"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Compilar e gerar site no Google AI Studio
+                  </button>
+                </div>
               </div>
             )}
           </div>
 
-          {/* Bottom Nav Bar */}
-          <div className="flex items-center justify-between gap-4">
+          {stepError && (
+            <p className="text-xs text-rose-400 px-1">{stepError}</p>
+          )}
+
+          <div className="flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.1] text-sm text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.1] bg-[#08080B] text-xs font-semibold text-zinc-300 hover:text-white"
             >
               <ArrowLeft className="w-4 h-4" />
               Voltar
@@ -1243,7 +1059,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white text-zinc-950 font-semibold text-sm hover:bg-zinc-200 transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-xs font-semibold text-zinc-950 hover:bg-zinc-200"
               >
                 Avançar
                 <ArrowRight className="w-4 h-4" />
@@ -1255,9 +1071,9 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
       <TerminalModal
         open={terminalOpen}
-        projectName={wizard.siteName || `${wizard.niche} ${wizard.city}`}
-        initialPrompt={generatedPrompt}
         onClose={() => setTerminalOpen(false)}
+        initialPrompt={generatedPrompt}
+        projectName={wizard.siteName.trim() || `${wizard.niche} ${wizard.city}`}
         onFinalize={handleFinalizeProject}
       />
     </div>

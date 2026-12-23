@@ -51,7 +51,6 @@ export const AppShell: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  // Protect admin-only Dashboard route when switching roles and reset scroll position
   useEffect(() => {
     if (!isAdmin && section === 'dashboard') {
       setSection('new-project');
@@ -103,20 +102,17 @@ export const AppShell: React.FC = () => {
 
   const sidebarContent = (
     <div className="flex flex-col h-full relative bg-[#030305] overflow-hidden">
-      {/* Perspective horizon grid fading behind bottom items */}
       <div className="sidebar-perspective-grid" aria-hidden="true" />
 
-      {/* Brand */}
       <div className="px-5 pt-5 pb-4 relative z-10">
         <NexoLogo size={26} showWordmark />
       </div>
 
-      {/* Primary White Action CTA matching reference */}
       <div className="px-3.5 pb-2 relative z-10">
         <button
           type="button"
           onClick={() => navigate('new-project')}
-          className={`nexo-btn-shimmer w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white text-zinc-950 font-semibold text-sm hover:bg-zinc-200 transition-all active:scale-[0.98] shadow-[0_0_24px_rgba(255,255,255,0.12)] ${
+          className={`nexo-btn-shimmer nexo-border-shimmer w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white text-zinc-950 font-semibold text-sm hover:bg-zinc-200 transition-all active:scale-[0.98] shadow-[0_0_24px_rgba(255,255,255,0.12)] ${
             section === 'new-project' ? 'ring-2 ring-white/30' : ''
           }`}
         >
@@ -146,10 +142,8 @@ export const AppShell: React.FC = () => {
         </button>
       </div>
 
-      {/* Divider */}
       <div className="mx-4 my-2 h-px bg-white/[0.06] relative z-10" />
 
-      {/* Main Nav */}
       <nav
         className="flex-1 px-3.5 py-1 space-y-1 overflow-y-auto relative z-10"
         aria-label="Menu principal"
@@ -181,7 +175,6 @@ export const AppShell: React.FC = () => {
         })}
       </nav>
 
-      {/* Bottom Profile + Account Chip */}
       <div className="p-3.5 relative z-10 space-y-1.5">
         <button
           type="button"
@@ -243,16 +236,15 @@ export const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#030305] bg-nexo-grid text-zinc-100 flex relative overflow-hidden">
+    <div className="min-h-screen bg-[#030305] nexo-video-grid text-zinc-100 flex relative overflow-hidden">
       <div className="nexo-sky-glow" aria-hidden="true" />
       <div className="nexo-globe-aura" aria-hidden="true" />
+      <div className="nexo-vignette-soft" aria-hidden="true" />
 
-      {/* Desktop fixed sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 lg:left-0 bg-[#030305] border-r border-white/[0.07] z-30">
         {sidebarContent}
       </aside>
 
-      {/* Mobile topbar */}
       <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-[#030305]/95 backdrop-blur border-b border-white/[0.07] px-4 flex items-center justify-between">
         <NexoLogo size={24} showWordmark />
         <button
@@ -265,7 +257,6 @@ export const AppShell: React.FC = () => {
         </button>
       </div>
 
-      {/* Mobile drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
@@ -279,9 +270,7 @@ export const AppShell: React.FC = () => {
         </div>
       )}
 
-      {/* Main area */}
       <div className="flex-1 lg:pl-60 pt-14 lg:pt-0 min-w-0 flex flex-col min-h-screen relative z-10">
-        {/* Desktop Top Breadcrumb Strip matching reference */}
         <header className="hidden lg:flex items-center gap-3 h-12 px-6 border-b border-white/[0.06] bg-[#030305]/80 backdrop-blur-sm sticky top-0 z-20">
           <PanelLeft className="w-4 h-4 text-zinc-500" />
           <span className="h-4 w-px bg-white/10" aria-hidden="true" />
@@ -291,7 +280,7 @@ export const AppShell: React.FC = () => {
         </header>
 
         <main className="flex-1 w-full max-w-[1260px] mx-auto px-5 sm:px-8 py-7 sm:py-9">
-          <div key={section} className="animate-nexo-in">
+          <div key={section} className="animate-nexo-in nexo-animate-in nexo-route-enter">
             {section === 'dashboard' && isAdmin && <DashboardAdmin />}
             {section === 'new-project' && (
               <ProjectWizard

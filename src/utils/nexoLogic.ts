@@ -1,9 +1,21 @@
-import type { LocalLead, WizardState } from '../types/nexo';
+import type { CaktoSale, LocalLead, Profile, WizardState } from '../types/nexo';
 
 export interface PreSaleScriptBlock {
+  number: string;
   title: string;
   content: string;
 }
+
+export interface DashboardKpis {
+  paidRevenueCents: number;
+  pendingRevenueCents: number;
+  averageTicketCents: number;
+  salesThisMonth: number;
+}
+
+export type LeadLike = Pick<LocalLead, 'phone' | 'website'> & Partial<LocalLead>;
+
+const DAY_MS = 1000 * 60 * 60 * 24;
 
 export function getDaysRemaining(expiresAt?: string | number | Date | null): number {
   if (!expiresAt) return 0;
@@ -11,11 +23,136 @@ export function getDaysRemaining(expiresAt?: string | number | Date | null): num
   if (Number.isNaN(target)) return 0;
 
   const diffMs = target - Date.now();
-  return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+  return Math.max(0, Math.ceil(diffMs / DAY_MS));
+}
+
+export function addDaysToExpiry(
+  currentExpiry: string | number | Date | null | undefined,
+  daysToAdd: number,
+  now: Date = new Date(),
+): string {
+  const baseTime = currentExpiry ? new Date(currentExpiry).getTime() : now.getTime();
+  const safeBase = Number.isNaN(baseTime) ? now.getTime() : Math.max(baseTime, now.getTime());
+  return new Date(safeBase + daysToAdd * DAY_MS).toISOString();
+}
+
+export function isProfileExpired(
+  profileOrExpiry?: Profile | string | number | Date | null,
+  now: Date = new Date(),
+): boolean {
+  if (!profileOrExpiry) return true;
+
+  if (typeof profileOrExpiry === 'object' && 'role' in profileOrExpiry) {
+    if (profileOrExpiry.role === 'admin') return false;
+    if (
+      profileOrExpiry.subscription_status === 'canceled' ||
+      profileOrExpiry.subscription_status === 'refunded' ||
+      profileOrExpiry.subscription_status === 'chargeback' ||
+      profileOrExpiry.subscription_status === 'expired'
+    ) {
+      return true;
+    }
+    if (!profileOrExpiry.expires_at) return true;
+    const target = new Date(profileOrExpiry.expires_at).getTime();
+    if (Number.isNaN(target)) return true;
+    return target <= now.getTime();
+  }
+
+  const target = new Date(profileOrExpiry).getTime();
+  if (Number.isNaN(target)) return true;
+  return target <= now.getTime();
 }
 
 export function sanitizePhoneForWhatsApp(phone?: string): string {
-  return (phone ?? '').replace(/\D/g, '');
+  const digits = (phone ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10 || digits.length === 11) {
+    return `55${digits}`;
+  }
+  return digits;
+}
+
+export function isWhatsAppPhone(phone?: string): boolean {
+  const digits = sanitizePhoneForWhatsApp(phone);
+  if (!digits) return false;
+  if (digits.startsWith('55')) {
+    const local = digits.slice(2);
+    return local.length === 11 && local[2] === '9';
+  }
+  return digits.length >= 10 && digits.length <= 15;
+}
+
+export function isInstagramUrl(website?: string): boolean {
+  const value = (website ?? '').trim().toLowerCase();
+  return value.includes('instagram.com') || value.includes('instagr.am');
+}
+
+export function hasOwnWebsite(website?: string): boolean {
+  const value = (website ?? '').trim().toLowerCase();
+  if (
+    !value ||
+    value === 'sem site' ||
+    value === 'não informado' ||
+    value === 'nao informado' ||
+    isInstagramUrl(value) ||
+    value.includes('wa.me') ||
+    value.includes('api.whatsapp.com') ||
+    value.includes('linktr.ee')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function getLeadChannels(lead: LeadLike): string[] {
+  const channels: string[] = [];
+
+  if (isWhatsAppPhone(lead.phone)) {
+    channels.push('WhatsApp');
+  }
+
+  if (isInstagramUrl(lead.website)) {
+    channels.push('Instagram');
+  }
+
+  return channels;
+}
+
+export function isQualifiedLeadWithoutWebsite(lead: LeadLike): boolean {
+  return !hasOwnWebsite(lead.website) && getLeadChannels(lead).length > 0;
+}
+
+export function calculateDashboardKpis(
+  sales: CaktoSale[],
+  now: Date = new Date(),
+): DashboardKpis {
+  const paidSales = sales.filter((sale) => sale.status === 'paid');
+  const pendingSales = sales.filter((sale) => sale.status === 'pending');
+
+  const paidRevenueCents = paidSales.reduce((acc, sale) => acc + (sale.amount_cents || 0), 0);
+  const pendingRevenueCents = pendingSales.reduce(
+    (acc, sale) => acc + (sale.amount_cents || 0),
+    0,
+  );
+  const averageTicketCents =
+    paidSales.length > 0 ? Math.round(paidRevenueCents / paidSales.length) : 0;
+
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+
+  const salesThisMonth = sales.filter((sale) => {
+    if (!sale.created_at) return false;
+    const created = new Date(sale.created_at);
+    if (Number.isNaN(created.getTime())) return false;
+    return created.getUTCFullYear() === year && created.getUTCMonth() === month;
+  }).length;
+
+  return {
+    paidRevenueCents,
+    pendingRevenueCents,
+    averageTicketCents,
+    salesThisMonth,
+  };
 }
 
 export function leadsToCsv(leads: LocalLead[]): string {
@@ -36,20 +173,69 @@ export function leadsToCsv(leads: LocalLead[]): string {
 
 export function buildPreSaleScript(wizard: WizardState): PreSaleScriptBlock[] {
   const target = wizard.siteName.trim() || `${wizard.niche} em ${wizard.city}`;
-  const format = wizard.type === 'app' ? 'aplicativo web (PWA)' : 'site de conversão';
+  const nicheLower = wizard.niche.toLowerCase();
+  const isApp = wizard.type === 'app';
+
+  if (wizard.scriptLanguage === 'en-US') {
+    return [
+      {
+        number: '01',
+        title: 'Opening',
+        content: `Hi! Is this the person in charge of ${target}?`,
+      },
+      {
+        number: '02',
+        title: 'Value proposition',
+        content: `We build high-converting ${isApp ? 'apps' : 'websites'} tailored for ${nicheLower}.`,
+      },
+      {
+        number: '03',
+        title: 'Context',
+        content: `I noticed ${target} in ${wizard.city} and mapped a focused conversion flow.`,
+      },
+      {
+        number: '04',
+        title: 'Benefits',
+        content: `✅ Active lead capture\n✅ Authority and credibility\n✅ Direct WhatsApp integration`,
+      },
+      {
+        number: '05',
+        title: 'Next step',
+        content: `I already prepared a project preview for you. Can I send it over?`,
+      },
+    ];
+  }
+
+  const solutionLabel = isApp
+    ? 'aplicativos profissionais de alta conversão'
+    : 'sites profissionais de alta conversão';
+  const assetLabel = isApp ? 'aplicativo profissional (PWA)' : 'site profissional';
 
   return [
     {
-      title: '1. Abertura',
-      content: `Oi! Vi a operação de ${target} e montei uma estrutura de ${format} focada em captar clientes direto no WhatsApp.`,
+      number: '01',
+      title: 'Abertura',
+      content: `Olá! Tudo bem? Falo com o responsável pela ${target}?`,
     },
     {
-      title: '2. Proposta de valor',
-      content: `A ideia é organizar serviços, provas locais e chamada para ação com a paleta ${wizard.primaryColor} / ${wizard.secondaryColor}, sem enrolação.`,
+      number: '02',
+      title: 'Apresentação',
+      content: `Trabalho com a criação de ${solutionLabel} voltados para ${nicheLower}.`,
     },
     {
-      title: '3. Fechamento',
-      content: `Se fizer sentido, te mostro o preview e já ajustamos os detalhes do seu atendimento. Posso te mandar?`,
+      number: '03',
+      title: 'Observação local',
+      content: `Pesquisando ${nicheLower} em ${wizard.city}, vi que a ${target} tem espaço para destacar ainda mais a operação.`,
+    },
+    {
+      number: '04',
+      title: 'Benefícios',
+      content: `Com um ${assetLabel} na paleta ${wizard.primaryColor} / ${wizard.secondaryColor}, você ganha:\n✅ Captação ativa de novos clientes\n✅ Autoridade e credibilidade\n✅ Atendimento integrado ao WhatsApp`,
+    },
+    {
+      number: '05',
+      title: 'Chamada para ação',
+      content: `Já deixei uma prévia do projeto pronta para a ${target}. Posso te enviar aqui?`,
     },
   ];
 }

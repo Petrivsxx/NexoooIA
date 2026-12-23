@@ -474,3 +474,35 @@
 .stagger-6 { animation-delay: 320ms; }
 .stagger-7 { animation-delay: 375ms; }
 .stagger-8 { animation-delay: 430ms; }
+
+.nexo-grain-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.9 0 0 0 -0.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.nexo-sky-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 45% at 50% 88%, rgba(214, 222, 236, 0.08), transparent 72%),
+    radial-gradient(110% 55% at 50% 0%, rgba(255, 255, 255, 0.03), transparent 65%);
+}
+
+.nexo-globe-aura {
+  pointer-events: none;
+  position: absolute;
+  bottom: -8%;
+  left: 50%;
+  width: min(1100px, 94vw);
+  height: 58%;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  filter: blur(18px);
+  background: radial-gradient(at 50% 68%, rgba(225, 229, 235, 0.13), rgba(225, 229, 235, 0.035) 45%, transparent 72%);
+}

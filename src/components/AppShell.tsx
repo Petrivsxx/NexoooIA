@@ -243,7 +243,10 @@ export const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#030305] bg-nexo-grid text-zinc-100 flex">
+    <div className="min-h-screen bg-[#030305] bg-nexo-grid text-zinc-100 flex relative overflow-hidden">
+      <div className="nexo-sky-glow" aria-hidden="true" />
+      <div className="nexo-globe-aura" aria-hidden="true" />
+
       {/* Desktop fixed sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 lg:left-0 bg-[#030305] border-r border-white/[0.07] z-30">
         {sidebarContent}
@@ -277,7 +280,7 @@ export const AppShell: React.FC = () => {
       )}
 
       {/* Main area */}
-      <div className="flex-1 lg:pl-60 pt-14 lg:pt-0 min-w-0 flex flex-col min-h-screen">
+      <div className="flex-1 lg:pl-60 pt-14 lg:pt-0 min-w-0 flex flex-col min-h-screen relative z-10">
         {/* Desktop Top Breadcrumb Strip matching reference */}
         <header className="hidden lg:flex items-center gap-3 h-12 px-6 border-b border-white/[0.06] bg-[#030305]/80 backdrop-blur-sm sticky top-0 z-20">
           <PanelLeft className="w-4 h-4 text-zinc-500" />

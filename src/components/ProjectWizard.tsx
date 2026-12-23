@@ -65,6 +65,7 @@ import type { LocalLead, ProjectItem } from '../types/nexo';
 import { PALETTE_OPTIONS } from './PalettePicker';
 import { TerminalModal } from './TerminalModal';
 import { GoogleMapsLeadsPanel } from './GoogleMapsLeadsPanel';
+import { translateApproachBlocks } from '../services/translateApproach';
 
 export interface WizardNicheItem {
   id: string;
@@ -669,6 +670,51 @@ const STEPS = [
   { code: '03', num: 3, label: 'Abordagem', sub: 'WhatsApp e prompt', percent: 100 },
 ] as const;
 
+const ProgressRing: React.FC<{ percent: number; stepNum: number; label: string }> = ({
+  percent,
+  stepNum,
+  label,
+}) => {
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="flex items-center gap-3.5">
+      <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+        <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke="rgba(255,255,255,0.12)"
+            strokeWidth="4"
+          />
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+          />
+        </svg>
+        <span className="absolute font-mono text-xs font-bold text-white tabular-nums">
+          {percent}%
+        </span>
+      </div>
+      <div className="text-xs min-w-0">
+        <p className="font-semibold text-white">Etapa {stepNum} de 3</p>
+        <p className="text-zinc-500 text-[11px] truncate">{label}</p>
+      </div>
+    </div>
+  );
+};
+
 interface LocationSelectProps {
   label: string;
   value: string;
@@ -707,7 +753,7 @@ const LocationSelect: React.FC<LocationSelectProps> = ({
   }, [options, query]);
 
   return (
-    <div ref={containerRef} className="relative space-y-1.5">
+    <div ref={containerRef} className="relative space-y-1.5 min-w-0">
       <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
         {label} {loading ? '• carregando...' : ''}
       </span>
@@ -794,7 +840,7 @@ const ColorSelect: React.FC<ColorSelectProps> = ({ label, value, options, onChan
   }, []);
 
   return (
-    <div ref={containerRef} className="relative space-y-1.5">
+    <div ref={containerRef} className="relative space-y-1.5 min-w-0">
       <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
         {label}
       </span>
@@ -967,6 +1013,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const [offerSummary, setOfferSummary] = useState(String(initialAny.offer_summary ?? ''));
 
   const [sendHighReady, setSendHighReady] = useState(false);
+  const [stepByStep, setStepByStep] = useState(true);
   const [readyLink, setReadyLink] = useState('');
   const [language, setLanguage] = useState('Português (Brasil)');
   const [translating, setTranslating] = useState(false);
@@ -976,6 +1023,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [compiledPrompt, setCompiledPrompt] = useState('');
+
+  useEffect(() => {
+    setTranslatedScript({});
+    setTranslationError(null);
+  }, [projectName, niche, city, clientName, sendHighReady, readyLink, currentSiteUrl]);
 
   const catalogNiches = useMemo(
     () => mergeAndDedupeNiches(niches, excludeNicheLabels),
@@ -994,7 +1046,6 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     EXTENDED_PALETTES.find((p) => p.id === secondaryColorId) ?? EXTENDED_PALETTES[1];
 
   const currentStep = STEPS[stepIndex];
-  const ringDeg = Math.round((currentStep.percent / 100) * 360);
 
   const mapsSearchUrl = useMemo(
     () =>
@@ -1038,42 +1089,51 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   };
 
   const baseBlocks = useMemo(() => {
-    const empresa = projectName.trim() || 'seu negócio';
-    const segmento = (niche || 'serviços').toLowerCase();
-    const cidadeTxt = city.trim() || 'sua cidade';
+    const empresa = projectName.trim() || 'sua empresa';
+    const segmento = (niche || 'seu segmento').toLowerCase();
+    const cidadeTxt = city.trim() ? `em ${city.trim()}` : 'em sua cidade';
     const linkValue = (readyLink || currentSiteUrl).trim();
-    const extraLink = sendHighReady && linkValue ? `\n\nLink: ${linkValue}` : '';
+    const extraLink = sendHighReady && linkValue ? `\n\nPrévia: ${linkValue}` : '';
 
     return [
       {
         key: '1',
         title: '1. Abertura',
         hint: 'Quebre o gelo com cordialidade',
-        text: `Olá! Tudo bem? Falo com o responsável pela ${empresa}?${extraLink}`,
+        text: `Olá! Tudo bem? Falo com o responsável pela ${empresa}?`,
       },
       {
         key: '2',
         title: '2. Apresentação',
         hint: 'Quem é você e o que faz',
-        text: `Meu nome é ${clientName.trim() || '[Seu Nome]'} e trabalho criando sites profissionais de alta conversão para ${segmento} em ${cidadeTxt}.${extraLink}`,
+        text: `Meu nome é ${clientName.trim() || '[Seu Nome]'} e trabalho criando sites profissionais de alta conversão para empresas do segmento de ${segmento} aqui ${cidadeTxt}.`,
       },
       {
         key: '3',
         title: '3. Diagnóstico',
         hint: 'Mostre que estudou o cliente',
-        text: `Analisei o perfil da ${empresa} no Google Maps e identifiquei oportunidades diretas para transformar buscas locais em clientes no WhatsApp.${extraLink}`,
+        text: `Analisei rapidamente a presença digital da ${empresa} e identifiquei pontos importantes que estão fazendo a empresa perder clientes todos os dias para a concorrência.`,
       },
       {
         key: '4',
         title: '4. Proposta de valor',
-        hint: 'O que resolve para o negócio',
-        text: `Montei uma estrutura de site focada em ${empresa}, com chamada direta para orçamento e SEO local.${extraLink}`,
+        hint: 'As 3 entregas principais',
+        text: [
+          `Preparei uma proposta exclusiva de site profissional pensada especificamente para a ${empresa}, com foco em três entregas claras:`,
+          '',
+          '✅ Captação ativa de novos clientes pelo Google e redes sociais',
+          '✅ Autoridade e credibilidade que justificam um ticket maior',
+          '✅ Atendimento integrado ao WhatsApp, 24h por dia, sem perder lead',
+          extraLink,
+        ]
+          .join('\n')
+          .trim(),
       },
       {
         key: '5',
         title: '5. Fechamento',
         hint: 'Chamada para ação direta',
-        text: `Posso te mostrar a prévia rápida ainda hoje?${extraLink}`,
+        text: 'Já deixei uma prévia do projeto pronta para você visualizar. Posso te enviar agora mesmo para agendar uma conversa?',
       },
     ];
   }, [projectName, niche, city, clientName, sendHighReady, readyLink, currentSiteUrl]);
@@ -1083,17 +1143,25 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     [baseBlocks, translatedScript],
   );
 
-  const handleTranslate = () => {
-    setTranslating(true);
+  const handleTranslate = async () => {
     setTranslationError(null);
-    window.setTimeout(() => {
-      setTranslating(false);
-      if (language === 'Português (Brasil)') {
-        setTranslatedScript({});
-        return;
-      }
+    if (language === 'Português (Brasil)') {
+      setTranslatedScript({});
+      return;
+    }
+
+    setTranslating(true);
+    try {
+      const translated = await translateApproachBlocks(
+        baseBlocks.map((b) => ({ key: b.key, text: b.text })),
+        language,
+      );
+      setTranslatedScript(translated);
+    } catch {
       setTranslationError('Não foi possível traduzir a abordagem no momento.');
-    }, 500);
+    } finally {
+      setTranslating(false);
+    }
   };
 
   const copyBlock = (key: string, text: string) => {
@@ -1138,13 +1206,13 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
   if (!started) {
     return (
-      <div className="min-h-[760px] w-full flex flex-col justify-center space-y-10 py-10 px-2">
+      <div className="nexo-wizard-root nexo-noise-off min-h-[calc(100dvh-6rem)] w-full flex flex-col justify-center space-y-8 py-8 px-2">
         <div className="text-center space-y-3 max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/12 bg-white/[0.03] text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-300">
             <Sparkles className="w-3 h-3" />
             SITE BUILDER
           </div>
-          <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight">
+          <h1 className="text-[clamp(1.75rem,3.4vw,3rem)] font-bold text-white tracking-tight">
             O que vamos criar hoje?
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400">
@@ -1152,8 +1220,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-5xl mx-auto">
-          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-7 flex flex-col justify-between space-y-7">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 w-full max-w-5xl mx-auto">
+          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-6 sm:p-7 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="w-11 h-11 rounded-xl border border-white/15 bg-white/[0.05] flex items-center justify-center">
@@ -1198,7 +1266,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
             </button>
           </div>
 
-          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-7 flex flex-col justify-between space-y-7">
+          <div className="rounded-2xl border border-white/12 bg-[#08080c] p-6 sm:p-7 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="w-11 h-11 rounded-xl border border-white/15 bg-white/[0.05] flex items-center justify-center">
@@ -1248,93 +1316,77 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   }
 
   return (
-    <div className="space-y-4 w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <aside className="lg:col-span-3 xl:col-span-3 rounded-2xl border border-white/10 bg-[#07070b] p-5 space-y-5 flex flex-col justify-between">
-          <div className="space-y-5">
-            <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-4">
-              <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
-                {projectType === 'app' ? (
-                  <Smartphone className="w-3.5 h-3.5 text-white" />
-                ) : (
-                  <Globe className="w-3.5 h-3.5 text-white" />
-                )}
-                <span>SITE BUILDER</span>
-              </div>
-              <p className="text-sm font-bold text-white">
-                Criando um {projectType === 'app' ? 'App' : 'Site'}
-              </p>
-
-              <div className="flex items-center gap-3.5">
-                <div
-                  className="w-16 h-16 rounded-full p-[3px] shrink-0"
-                  style={{
-                    background: `conic-gradient(#ffffff ${ringDeg}deg, rgba(255,255,255,0.12) ${ringDeg}deg)`,
-                  }}
-                >
-                  <div className="w-full h-full rounded-full bg-[#07070b] flex flex-col items-center justify-center">
-                    <span className="font-mono text-xs font-bold text-white tabular-nums">
-                      {currentStep.percent}%
-                    </span>
-                  </div>
-                </div>
-                <div className="text-xs">
-                  <p className="font-semibold text-white">Etapa {currentStep.num} de 3</p>
-                  <p className="text-zinc-500 text-[11px]">{currentStep.label}</p>
-                </div>
-              </div>
+    <div className="nexo-wizard-root nexo-noise-off space-y-4 w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
+        <aside className="lg:col-span-4 xl:col-span-3 rounded-2xl border border-white/10 bg-[#07070b] p-4 sm:p-5 space-y-4 min-w-0">
+          <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3.5">
+            <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
+              {projectType === 'app' ? (
+                <Smartphone className="w-3.5 h-3.5 text-white" />
+              ) : (
+                <Globe className="w-3.5 h-3.5 text-white" />
+              )}
+              <span>SITE BUILDER</span>
             </div>
-
-            <div className="space-y-2">
-              {STEPS.map((st, idx) => {
-                const active = idx === stepIndex;
-                const done = idx < stepIndex;
-                return (
-                  <button
-                    key={st.code}
-                    type="button"
-                    onClick={() => setStepIndex(idx)}
-                    className={`w-full flex items-start gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors ${
-                      active
-                        ? 'bg-white/[0.09] border-white/25 text-white'
-                        : 'bg-[#0b0b10] border-white/[0.05] text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    <span
-                      className={`w-6 h-6 rounded-full border flex items-center justify-center text-[11px] font-mono shrink-0 mt-0.5 ${
-                        active
-                          ? 'bg-white text-zinc-950 border-white font-bold'
-                          : done
-                          ? 'border-emerald-400/40 text-emerald-300'
-                          : 'border-white/15 text-zinc-500'
-                      }`}
-                    >
-                      {st.num}
-                    </span>
-                    <div className="min-w-0">
-                      <span className="block text-[9px] font-mono uppercase tracking-[0.14em] text-zinc-500">
-                        ETAPA {st.num}
-                      </span>
-                      <span className="text-xs font-semibold block">{st.label}</span>
-                      <span className="block text-[10px] text-zinc-500">
-                        {active ? 'Em andamento' : done ? 'Concluída' : 'A seguir'}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setStarted(false)}
-              className="w-full py-2.5 rounded-xl border border-white/12 text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-200 hover:bg-white/[0.06]"
-            >
-              TROCAR TIPO
-            </button>
+            <p className="text-sm font-bold text-white">
+              Criando um {projectType === 'app' ? 'App' : 'Site'}
+            </p>
+            <ProgressRing
+              percent={currentStep.percent}
+              stepNum={currentStep.num}
+              label={currentStep.label}
+            />
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-2.5 text-xs mt-5">
+          <div className="space-y-2">
+            {STEPS.map((st, idx) => {
+              const active = idx === stepIndex;
+              const done = idx < stepIndex;
+              return (
+                <button
+                  key={st.code}
+                  type="button"
+                  onClick={() => setStepIndex(idx)}
+                  className={`w-full flex items-start gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
+                    active
+                      ? 'bg-white/[0.09] border-white/25 text-white'
+                      : 'bg-[#0b0b10] border-white/[0.05] text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <span
+                    className={`w-6 h-6 rounded-full border flex items-center justify-center text-[11px] font-mono shrink-0 mt-0.5 ${
+                      active
+                        ? 'bg-white text-zinc-950 border-white font-bold'
+                        : done
+                        ? 'border-emerald-400/40 text-emerald-300'
+                        : 'border-white/15 text-zinc-500'
+                    }`}
+                  >
+                    {st.num}
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block text-[9px] font-mono uppercase tracking-[0.14em] text-zinc-500">
+                      ETAPA {st.num}
+                    </span>
+                    <span className="text-xs font-semibold block truncate">{st.label}</span>
+                    <span className="block text-[10px] text-zinc-500">
+                      {active ? 'Em andamento' : done ? 'Concluída' : 'A seguir'}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setStarted(false)}
+            className="w-full py-2.5 rounded-xl border border-white/12 text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-200 hover:bg-white/[0.06]"
+          >
+            TROCAR TIPO
+          </button>
+
+          <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-2.5 text-xs">
             <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-500">
               SEU PROJETO
             </p>
@@ -1366,23 +1418,24 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
           </div>
         </aside>
 
-        <section className="lg:col-span-9 xl:col-span-9 relative rounded-2xl border border-white/10 bg-[#07070b] p-6 sm:p-8 overflow-hidden min-h-[780px] flex flex-col justify-between">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none select-none font-mono font-bold text-[120px] sm:text-[156px] leading-none text-white/[0.035] absolute top-4 right-6"
-          >
-            {currentStep.code}
-          </span>
+        <section className="lg:col-span-8 xl:col-span-9 relative rounded-2xl border border-white/10 bg-[#07070b] p-4 sm:p-6 xl:p-8 min-h-0 flex flex-col justify-between min-w-0">
+          <div className="nexo-watermark-layer" aria-hidden="true">
+            <span className="font-mono font-bold text-[clamp(72px,11vw,156px)] leading-none text-white/[0.035] absolute top-4 right-6">
+              {currentStep.code}
+            </span>
+          </div>
 
-          <div className="relative z-10 space-y-6">
+          <div className="relative z-10 space-y-5 min-w-0">
             {stepIndex === 0 && !nicheConfirmed && (
               <>
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
                       ETAPA 1 DE 3
                     </span>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Qual é o seu negócio?</h1>
+                    <h1 className="text-[clamp(1.35rem,2.4vw,1.875rem)] font-bold text-white">
+                      Qual é o seu negócio?
+                    </h1>
                     <p className="text-xs text-zinc-400">
                       Escolha o nicho para buscar leads reais no Google Maps.
                     </p>
@@ -1403,7 +1456,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   />
                 </div>
 
-                <div className="max-h-[580px] overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+                <div className="nexo-niches-grid pr-1 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                   {filteredNiches.map((item) => {
                     const selected = niche === item.label;
                     return (
@@ -1415,7 +1468,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                           setNiche(item.label);
                           setNicheConfirmed(true);
                         }}
-                        className={`rounded-xl border p-4 text-left min-h-[104px] flex flex-col justify-between gap-3 transition-colors ${
+                        className={`rounded-xl border p-4 text-left min-h-[100px] flex flex-col justify-between gap-3 transition-colors min-w-0 ${
                           selected
                             ? 'bg-white/[0.12] border-white/35'
                             : 'bg-[#0b0b10] border-white/[0.08] hover:border-white/25 hover:bg-white/[0.05]'
@@ -1438,22 +1491,24 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
                     ETAPA 1 DE 3
                   </span>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-white">Qual é o seu negócio?</h1>
+                  <h1 className="text-[clamp(1.35rem,2.4vw,1.875rem)] font-bold text-white">
+                    Qual é o seu negócio?
+                  </h1>
                   <p className="text-xs text-zinc-400">
                     Nicho selecionado. Agora busque seus leads abaixo.
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-white/12 bg-[#0b0b10] p-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl border border-white/12 bg-white/[0.04] flex items-center justify-center">
+                <div className="rounded-xl border border-white/12 bg-[#0b0b10] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl border border-white/12 bg-white/[0.04] flex items-center justify-center shrink-0">
                       <NicheIcon label={niche} />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-[10px] font-mono uppercase text-zinc-500">
                         NICHO SELECIONADO
                       </span>
-                      <p className="text-base font-bold text-white">{niche}</p>
+                      <p className="text-base font-bold text-white truncate">{niche}</p>
                     </div>
                   </div>
                   <button
@@ -1465,7 +1520,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   </button>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-5 space-y-4">
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-bold text-white">Encontre seus clientes</h2>
@@ -1536,7 +1591,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       loading={loadingCities}
                     />
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1.5 min-w-0">
                       <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400">
                         BAIRRO (OPCIONAL)
                       </span>
@@ -1573,13 +1628,15 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
                     ETAPA 2 DE 3
                   </span>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-white">Conte sobre o seu negócio</h1>
+                  <h1 className="text-[clamp(1.35rem,2.4vw,1.875rem)] font-bold text-white">
+                    Conte sobre o seu negócio
+                  </h1>
                   <p className="text-xs text-zinc-400">
                     Preencha os dados abaixo para gerarmos um site sob medida.
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                   <div className="md:col-span-4 flex items-start gap-3">
                     <div className="w-9 h-9 rounded-lg border border-white/12 bg-white/[0.04] flex items-center justify-center shrink-0">
                       <Building2 className="w-4 h-4 text-zinc-200" />
@@ -1603,7 +1660,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   </label>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-5 space-y-4">
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 sm:p-5 space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                     <div className="md:col-span-4 flex items-start gap-3">
                       <div className="w-9 h-9 rounded-lg border border-white/12 bg-white/[0.04] flex items-center justify-center shrink-0">
@@ -1643,7 +1700,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                   <div className="md:col-span-4 flex items-start gap-3">
                     <div className="w-9 h-9 rounded-lg border border-white/12 bg-white/[0.04] flex items-center justify-center shrink-0">
                       <MapPin className="w-4 h-4 text-zinc-200" />
@@ -1700,48 +1757,38 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
             {stepIndex === 2 && (
               <>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
-                      ETAPA 3 DE 3 • PRÉ-VENDA
-                    </span>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white">
-                      Sua abordagem profissional
-                    </h1>
-                    <p className="text-xs text-zinc-400">
-                      Geramos um script de pré-venda dividido em blocos estratégicos. Use por completo ou copie por etapas.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openWhatsapp(fullWhatsappMessage)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    Enviar no WhatsApp
-                  </button>
+                <div className="space-y-1">
+                  <span className="inline-block px-2.5 py-0.5 rounded-md border border-white/12 bg-white/[0.04] text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-300">
+                    ETAPA 3 DE 3 • PRÉ-VENDA
+                  </span>
+                  <h1 className="text-[clamp(1.35rem,2.4vw,1.875rem)] font-bold text-white">
+                    Sua abordagem profissional
+                  </h1>
+                  <p className="text-xs text-zinc-400">
+                    Script de pré-venda dividido em blocos estratégicos. Use por completo ou copie por etapas.
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5 min-w-0">
                     <span className="block text-[9px] font-mono uppercase text-zinc-500">EMPRESA</span>
                     <span className="text-xs font-semibold text-white truncate block">
                       {projectName || '—'}
                     </span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5 min-w-0">
                     <span className="block text-[9px] font-mono uppercase text-zinc-500">NICHO</span>
                     <span className="text-xs font-semibold text-white truncate block">
                       {niche || '—'}
                     </span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5 min-w-0">
                     <span className="block text-[9px] font-mono uppercase text-zinc-500">CIDADE</span>
                     <span className="text-xs font-semibold text-white truncate block">
                       {city || 'sua cidade'}
                     </span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] px-3.5 py-2.5 min-w-0">
                     <span className="block text-[9px] font-mono uppercase text-zinc-500">OBJETIVO</span>
                     <span className="text-xs font-semibold text-white truncate block">
                       agendar uma conversa
@@ -1779,6 +1826,27 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   )}
                 </div>
 
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0b0b10] px-4 py-3">
+                  <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={stepByStep}
+                      onChange={(e) => setStepByStep(e.target.checked)}
+                      className="rounded border-white/20 bg-[#050508]"
+                    />
+                    <span>Por etapas</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => openWhatsapp(fullWhatsappMessage)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/10 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/20"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    Enviar no WhatsApp
+                  </button>
+                </div>
+
                 <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-white/10 bg-[#0b0b10] p-3.5">
                   <Languages className="w-4 h-4 text-zinc-400 shrink-0" />
                   <span className="text-[11px] font-mono text-zinc-400">Idioma da abordagem</span>
@@ -1796,7 +1864,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   <button
                     type="button"
                     disabled={translating}
-                    onClick={handleTranslate}
+                    onClick={() => void handleTranslate()}
                     className="px-3.5 py-1.5 rounded-lg border border-white/15 text-xs font-medium text-white hover:bg-white/[0.06] disabled:opacity-50"
                   >
                     {translating ? 'Traduzindo...' : 'Traduzir'}
@@ -1806,25 +1874,29 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   )}
                 </div>
 
-                <div className="space-y-3">
-                  {baseBlocks.map((block) => {
-                    const text = translatedScript[block.key] ?? block.text;
-                    return (
-                      <div
-                        key={block.key}
-                        className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-2.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <span className="w-6 h-6 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-[11px] font-mono text-zinc-200">
-                              {block.key}
-                            </span>
-                            <div>
-                              <span className="text-xs font-semibold text-white">{block.title}</span>
-                              <span className="text-[11px] text-zinc-500 ml-2">{block.hint}</span>
+                {stepByStep ? (
+                  <div className="space-y-3">
+                    {baseBlocks.map((block) => {
+                      const text = translatedScript[block.key] ?? block.text;
+                      return (
+                        <div
+                          key={block.key}
+                          className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-2.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="w-6 h-6 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-[11px] font-mono text-zinc-200 shrink-0">
+                                {block.key}
+                              </span>
+                              <div className="min-w-0">
+                                <span className="text-xs font-semibold text-white">
+                                  {block.title}
+                                </span>
+                                <span className="text-[11px] text-zinc-500 ml-2">
+                                  {block.hint}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => copyBlock(block.key, text)}
@@ -1837,21 +1909,36 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                               )}
                               {copiedKey === block.key ? 'Copiado' : 'Copiar'}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => openWhatsapp(text)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-white/10 text-[11px] text-zinc-300 hover:text-white"
-                            >
-                              <Send className="w-3 h-3" />
-                              WhatsApp
-                            </button>
                           </div>
+                          <p className="text-xs text-zinc-300 whitespace-pre-line sm:pl-8 break-words">
+                            {text}
+                          </p>
                         </div>
-                        <p className="text-xs text-zinc-300 whitespace-pre-line pl-8">{text}</p>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-white">Mensagem completa</span>
+                      <button
+                        type="button"
+                        onClick={() => copyBlock('full', fullWhatsappMessage)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-white/10 text-[11px] text-zinc-300 hover:text-white"
+                      >
+                        {copiedKey === 'full' ? (
+                          <Check className="w-3 h-3 text-emerald-400" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
+                        {copiedKey === 'full' ? 'Copiado' : 'Copiar tudo'}
+                      </button>
+                    </div>
+                    <p className="text-xs text-zinc-300 whitespace-pre-line break-words">
+                      {fullWhatsappMessage}
+                    </p>
+                  </div>
+                )}
 
                 <div className="rounded-xl border border-amber-400/20 bg-amber-500/[0.05] p-3.5 flex items-start gap-2.5">
                   <Lightbulb className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />

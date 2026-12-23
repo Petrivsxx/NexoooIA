@@ -1,0 +1,31 @@
+.nexo-wizard-root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Reduz granulação/ruído global no zoom 100% e desliga em telas muito pequenas */
+.nexo-noise-off::before,
+.nexo-noise-off::after {
+  opacity: 0.012 !important;
+  background-image: none !important;
+}
+
+@media (max-width: 1024px) {
+  .nexo-wizard-root * {
+    backdrop-filter: none !important;
+  }
+}
+
+.nexo-watermark-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.nexo-niches-grid {
+  max-height: clamp(260px, 46vh, 560px);
+  overflow-y: auto;
+}

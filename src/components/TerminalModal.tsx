@@ -10,11 +10,11 @@ interface TerminalModalProps {
 }
 
 const STAGES = [
-  { min: 0, title: 'Analisando seu nicho...', subtitle: 'Lendo o mercado do cliente' },
-  { min: 22, title: 'Estruturando o projeto...', subtitle: 'Mapeando as seções' },
-  { min: 52, title: 'Otimizando para vendas...', subtitle: 'Aplicando gatilhos mentais' },
-  { min: 82, title: 'Finalizando o prompt...', subtitle: 'Ajustando os últimos detalhes' },
-  { min: 100, title: 'Tudo pronto!', subtitle: 'Finalização liberada' },
+  { min: 0, title: 'A analisar o teu nicho...', subtitle: 'A ler o mercado do cliente' },
+  { min: 22, title: 'A estruturar o projeto...', subtitle: 'A mapear as secções' },
+  { min: 52, title: 'A otimizar para vendas...', subtitle: 'A aplicar gatilhos de conversão' },
+  { min: 82, title: 'A finalizar o prompt...', subtitle: 'A compilar regras e tokens' },
+  { min: 100, title: 'Tudo pronto!', subtitle: 'Prompt copiado e finalização liberada' },
 ];
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -24,7 +24,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
       return true;
     }
   } catch {
-    // Fallback below
+    // Fallback abaixo
   }
 
   try {
@@ -55,20 +55,21 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   const [autoCopied, setAutoCopied] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
   const hasCopiedRef = useRef(false);
+  const logContainerRef = useRef<HTMLDivElement | null>(null);
 
   const cliLines = useMemo(
     () => [
-      '$ initializing site ia engine....',
+      '$ initializing nexo-ia engine....',
       '- loading neural prompt model v4.2',
       '- context window: 128k tokens ready',
-      "import { SiteIA } from '@nexo-ia/core';",
-      `const project = new SiteIA({ name: "${projectName || 'Projeto'}", tier: "pro" });`,
-      '- analyzing niche keywords....',
-      '- optimizing conversion structure....',
-      '- building sections: hero, features, cta',
-      '- generating responsive layout grid....',
-      '- injecting framer-motion animations....',
-      '✓ tailwind tokens compiled',
+      "import { NexoEngine } from '@nexo-ia/core';",
+      `const project = new NexoEngine({ name: "${projectName || 'Projeto'}", mode: "pro" });`,
+      '- resolving niche typography & semantic tokens....',
+      '- validating anti-hallucination & contact rules....',
+      '- structuring sections: hero, catalog, proof, cta',
+      '- generating responsive layout grid (360px / 768px / 1440px)....',
+      '- injecting framer-motion reduced-motion guards....',
+      '✓ prompt compiled & clipboard ready',
     ],
     [projectName],
   );
@@ -83,22 +84,30 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       return;
     }
 
-    let current = 1;
+    const start = performance.now();
+    const durationMs = 10_000;
+    let toastTimer: number | undefined;
+
     setProgress(1);
     setVisibleLines([cliLines[0]]);
 
-    const progressTimer = window.setInterval(() => {
-      current = Math.min(100, current + Math.floor(Math.random() * 8) + 5);
-      setProgress(current);
+    const timer = window.setInterval(() => {
+      const elapsed = performance.now() - start;
+      const ratio = Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - ratio, 1.35);
+      const nextProgress = ratio >= 1 ? 100 : Math.max(1, Math.min(99, Math.round(eased * 100)));
 
-      const lineIndex = Math.min(
-        cliLines.length - 1,
-        Math.floor((current / 100) * cliLines.length),
-      );
-      setVisibleLines(cliLines.slice(0, lineIndex + 1));
+      setProgress(nextProgress);
 
-      if (current >= 100) {
-        window.clearInterval(progressTimer);
+      const lineCount = Math.max(1, Math.ceil((nextProgress / 100) * cliLines.length));
+      setVisibleLines(cliLines.slice(0, lineCount));
+
+      if (logContainerRef.current) {
+        logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
+      }
+
+      if (nextProgress >= 100) {
+        window.clearInterval(timer);
         setVisibleLines(cliLines);
 
         if (!hasCopiedRef.current) {
@@ -106,14 +115,15 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           void copyToClipboard(initialPrompt).then((copied) => {
             setAutoCopied(copied);
             setToastVisible(true);
-            window.setTimeout(() => setToastVisible(false), 5000);
+            toastTimer = window.setTimeout(() => setToastVisible(false), 5000);
           });
         }
       }
-    }, 220);
+    }, 200);
 
     return () => {
-      window.clearInterval(progressTimer);
+      window.clearInterval(timer);
+      if (toastTimer) window.clearTimeout(toastTimer);
     };
   }, [open, cliLines, initialPrompt]);
 
@@ -136,8 +146,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div className="w-full max-w-2xl rounded-2xl border border-white/[0.12] bg-[#090A0F] p-5 sm:p-6 shadow-2xl space-y-5">
-          {/* Topo de progresso igual ao vídeo 2 */}
+        <div className="w-full max-w-2xl rounded-2xl border border-white/[0.12] bg-[#090A0F] p-5 sm:p-6 shadow-2xl ring-1 ring-inset ring-white/[0.04] space-y-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl border border-white/[0.1] bg-white/[0.03] flex items-center justify-center">
@@ -148,7 +157,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                 )}
               </div>
               <div>
-                <h2 className="text-lg sm:text-xl font-display font-bold text-white">
+                <h2 className="text-lg sm:text-xl font-bold text-white">
                   {currentStage.title}
                 </h2>
                 <p className="text-xs text-zinc-400">{currentStage.subtitle}</p>
@@ -175,7 +184,6 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             </div>
           </div>
 
-          {/* Janela estilo macOS terminal */}
           <div className="rounded-xl border border-white/[0.1] bg-[#050508] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.06] bg-[#0C0D12]">
               <div className="flex items-center gap-1.5">
@@ -189,7 +197,17 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               <span className="w-10" />
             </div>
 
-            <div className="p-4 sm:p-5 min-h-[230px] max-h-[300px] overflow-y-auto font-mono text-xs leading-relaxed text-zinc-300 space-y-1.5">
+            <div className="h-[2px] w-full bg-white/[0.06] overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-zinc-500 via-white to-emerald-400 transition-[width] duration-200 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+
+            <div
+              ref={logContainerRef}
+              className="p-4 sm:p-5 min-h-[230px] max-h-[300px] overflow-y-auto font-mono text-xs leading-relaxed text-zinc-300 space-y-1.5"
+            >
               {visibleLines.map((line, index) => (
                 <div
                   key={`${index}-${line}`}
@@ -210,17 +228,16 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             </div>
           </div>
 
-          {/* Rodapé igual ao vídeo 2 */}
           {!isDone ? (
             <p className="text-center text-[11px] font-mono tracking-[0.14em] text-zinc-500 uppercase">
-              [ NÃO FECHE ESTA JANELA - preparando seu prompt ]
+              [ NÃO FECHE ESTA JANELA - a preparar o teu prompt ]
             </p>
           ) : (
             <div className="space-y-3 pt-1">
               <p className="text-center text-xs text-zinc-300">
                 {autoCopied
-                  ? 'Prompt copiado automaticamente! Abra o Google AI Studio e cole (Ctrl+V).'
-                  : 'Abra o Google AI Studio para criar seu site e cole o prompt copiado.'}
+                  ? 'Prompt copiado automaticamente! Abre o Google AI Studio e cola (Ctrl+V).'
+                  : 'Abre o Google AI Studio para criar o teu site e cola o prompt copiado.'}
               </p>
 
               <button
@@ -229,7 +246,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-200 transition-colors"
               >
                 <Sparkles className="w-4 h-4" />
-                Finalizar meu site profissional
+                Finalizar o meu site profissional
                 <ExternalLink className="w-4 h-4" />
               </button>
 
@@ -247,7 +264,6 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         </div>
       </div>
 
-      {/* Toast inferior direito */}
       {toastVisible && (
         <div className="fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl border border-white/[0.14] bg-[#0B0C11] px-4 py-3 shadow-2xl flex items-start gap-3">
           <span className="mt-0.5 w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
@@ -256,7 +272,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               {autoCopied ? 'Prompt copiado automaticamente!' : 'Prompt pronto!'}
             </p>
             <p className="text-zinc-400 mt-0.5">
-              Texto preparado para criar seu site no Google AI Studio.
+              Texto preparado para criar o teu site no Google AI Studio.
             </p>
           </div>
         </div>

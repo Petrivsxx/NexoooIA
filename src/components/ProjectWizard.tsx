@@ -34,6 +34,30 @@ import {
   HeartPulse,
   Coffee,
   Sparkle,
+  Flower2,
+  Baby,
+  Shirt,
+  BookOpen,
+  Pill,
+  Glasses,
+  Watch,
+  Gamepad2,
+  Gift,
+  Church,
+  Trees,
+  Truck,
+  Flame,
+  Music,
+  Palette,
+  Gem,
+  Wifi,
+  Droplets,
+  Sun,
+  KeyRound,
+  Stethoscope,
+  Plane,
+  Anchor,
+  Wine,
 } from 'lucide-react';
 import type { LocalLead, ProjectItem } from '../types/nexo';
 import { PALETTE_OPTIONS } from './PalettePicker';
@@ -85,6 +109,36 @@ const EXTENDED_PALETTES = [
   { id: 'cinza-grafite', label: 'Cinza Grafite', hex: '#3f3f46' },
   { id: 'branco-gelo', label: 'Branco Gelo', hex: '#e4e4e7' },
 ];
+
+const STATE_UF_MAP: Record<string, string> = {
+  Acre: 'AC',
+  Alagoas: 'AL',
+  Amapá: 'AP',
+  Amazonas: 'AM',
+  Bahia: 'BA',
+  Ceará: 'CE',
+  'Distrito Federal': 'DF',
+  'Espírito Santo': 'ES',
+  Goiás: 'GO',
+  Maranhão: 'MA',
+  'Mato Grosso': 'MT',
+  'Mato Grosso do Sul': 'MS',
+  'Minas Gerais': 'MG',
+  Pará: 'PA',
+  Paraíba: 'PB',
+  Paraná: 'PR',
+  Pernambuco: 'PE',
+  Piauí: 'PI',
+  'Rio de Janeiro': 'RJ',
+  'Rio Grande do Norte': 'RN',
+  'Rio Grande do Sul': 'RS',
+  Rondônia: 'RO',
+  Roraima: 'RR',
+  'Santa Catarina': 'SC',
+  'São Paulo': 'SP',
+  Sergipe: 'SE',
+  Tocantins: 'TO',
+};
 
 const EXISTING_PLATFORM_NICHES = [
   'Barbearia',
@@ -149,6 +203,7 @@ const EXISTING_PLATFORM_NICHES = [
 ];
 
 const REQUESTED_NEW_NICHES = [
+  'Joias / Prata',
   'Barbearia',
   'Pizzaria',
   'Restaurante Fine Dining',
@@ -492,295 +547,108 @@ const DEFAULT_LOCATIONS: Record<string, Record<string, string[]>> = {
 function NicheIcon({ label }: { label: string }) {
   const s = normalizeNicheKey(label);
   const cls = 'w-5 h-5 text-zinc-200 shrink-0';
-  if (
-    s.includes('barbearia') ||
-    s.includes('salao') ||
-    s.includes('sobrancelha') ||
-    s.includes('estetica') ||
-    s.includes('depilacao') ||
-    s.includes('spa') ||
-    s.includes('manicure') ||
-    s.includes('cilios') ||
-    s.includes('micropigmentacao') ||
-    s.includes('maquiadora') ||
-    s.includes('trancas') ||
-    s.includes('tatuagem') ||
-    s.includes('piercing')
-  ) {
-    return <Scissors className={cls} />;
+
+  if (s.includes('joias') || s.includes('prata') || s.includes('joalheria') || s.includes('semijoias')) {
+    return <Gem className={cls} />;
   }
-  if (s.includes('pizzaria')) return <Pizza className={cls} />;
-  if (
-    s.includes('restaurante') ||
-    s.includes('cantina') ||
-    s.includes('churrascaria') ||
-    s.includes('temakeria') ||
-    s.includes('poke') ||
-    s.includes('marmitaria') ||
-    s.includes('food truck') ||
-    s.includes('espetinho') ||
-    s.includes('buffet')
-  ) {
-    return <UtensilsCrossed className={cls} />;
+  if (s.includes('floricultura') || s.includes('viveiro')) return <Flower2 className={cls} />;
+  if (s.includes('brinquedos')) return <Gamepad2 className={cls} />;
+  if (s.includes('presentes') || s.includes('brindes')) return <Gift className={cls} />;
+  if (s.includes('moda infantil') || s.includes('creche') || s.includes('bercario')) {
+    return <Baby className={cls} />;
   }
   if (
-    s.includes('cafeteria') ||
-    s.includes('padaria') ||
-    s.includes('confeitaria') ||
-    s.includes('doceria') ||
-    s.includes('sorveteria') ||
-    s.includes('pastelaria') ||
-    s.includes('creperia') ||
-    s.includes('bar') ||
-    s.includes('pub') ||
-    s.includes('choperia') ||
-    s.includes('cervejaria') ||
-    s.includes('vinicola')
-  ) {
-    return <Coffee className={cls} />;
-  }
-  if (
-    s.includes('hamburgueria') ||
-    s.includes('acougue') ||
-    s.includes('emporio') ||
-    s.includes('hortifruti') ||
-    s.includes('mercearia') ||
-    s.includes('supermercado') ||
-    s.includes('apiario')
-  ) {
-    return <Beef className={cls} />;
-  }
-  if (
-    s.includes('pet') ||
-    s.includes('veterinaria') ||
-    s.includes('banho e tosa') ||
-    s.includes('adestrador') ||
-    s.includes('agropecuaria') ||
-    s.includes('fazenda') ||
-    s.includes('viveiro')
-  ) {
-    return <PawPrint className={cls} />;
-  }
-  if (
-    s.includes('mecanica') ||
-    s.includes('auto') ||
-    s.includes('funilaria') ||
-    s.includes('borracharia') ||
-    s.includes('guincho') ||
-    s.includes('lava') ||
-    s.includes('veiculos') ||
-    s.includes('motos') ||
-    s.includes('autopecas') ||
-    s.includes('locadora') ||
-    s.includes('transportadora') ||
-    s.includes('frete') ||
-    s.includes('motoboy') ||
-    s.includes('despachante')
-  ) {
-    return <Car className={cls} />;
-  }
-  if (
-    s.includes('odontologica') ||
-    s.includes('dentista') ||
-    s.includes('ortodontia') ||
-    s.includes('implantes') ||
-    s.includes('farmacia') ||
-    s.includes('fisioterapia') ||
-    s.includes('psicologia') ||
-    s.includes('psicologo') ||
-    s.includes('nutricao') ||
-    s.includes('nutricionista') ||
-    s.includes('dermatologia') ||
-    s.includes('dermatologista') ||
-    s.includes('saude mental') ||
-    s.includes('cuidador') ||
-    s.includes('quiropraxia') ||
-    s.includes('massoterapia') ||
-    s.includes('podologia') ||
-    s.includes('pediatra') ||
-    s.includes('ginecologista') ||
-    s.includes('ortopedista') ||
-    s.includes('cardiologista') ||
-    s.includes('oftalmologista') ||
-    s.includes('fonoaudiologo') ||
-    s.includes('terapia ocupacional') ||
-    s.includes('clinica medica') ||
-    s.includes('laboratorio') ||
-    s.includes('clinica de imagem') ||
-    s.includes('harmonizacao') ||
-    s.includes('psicopedagogia') ||
-    s.includes('home care') ||
-    s.includes('repouso') ||
-    s.includes('ortopedicos') ||
-    s.includes('auditivos') ||
-    s.includes('naturais')
-  ) {
-    return <HeartPulse className={cls} />;
-  }
-  if (
-    s.includes('academia') ||
-    s.includes('crossfit') ||
-    s.includes('pilates') ||
-    s.includes('yoga') ||
-    s.includes('personal trainer') ||
-    s.includes('treino funcional') ||
-    s.includes('beach tennis') ||
-    s.includes('society') ||
-    s.includes('futebol') ||
-    s.includes('natacao') ||
-    s.includes('artes marciais')
-  ) {
-    return <Dumbbell className={cls} />;
-  }
-  if (s.includes('advocacia') || s.includes('advogado')) return <Scale className={cls} />;
-  if (
-    s.includes('contabilidade') ||
-    s.includes('coworking') ||
-    s.includes('consultoria') ||
-    s.includes('seguros') ||
-    s.includes('empregos') ||
-    s.includes('condominios') ||
-    s.includes('assessoria') ||
-    s.includes('palestrante') ||
-    s.includes('coach') ||
-    s.includes('tradutor')
-  ) {
-    return <Briefcase className={cls} />;
-  }
-  if (
-    s.includes('imobiliaria') ||
-    s.includes('corretor de imoveis') ||
-    s.includes('vistoria') ||
-    s.includes('pousada') ||
-    s.includes('hotel') ||
-    s.includes('hostel') ||
-    s.includes('chacara') ||
-    s.includes('salao de festas')
-  ) {
-    return <Home className={cls} />;
-  }
-  if (
-    s.includes('fotografia') ||
-    s.includes('fotografo') ||
-    s.includes('drone') ||
-    s.includes('filmagem') ||
-    s.includes('gravacao') ||
-    s.includes('dj') ||
-    s.includes('banda') ||
-    s.includes('cerimonialista') ||
-    s.includes('decoracao de festas') ||
-    s.includes('viagens')
-  ) {
-    return <Camera className={cls} />;
-  }
-  if (
-    s.includes('assistencia') ||
-    s.includes('tecnica') ||
-    s.includes('informatica') ||
-    s.includes('celulares') ||
-    s.includes('eletronicos') ||
-    s.includes('games') ||
-    s.includes('ti') ||
-    s.includes('internet') ||
-    s.includes('apps') ||
-    s.includes('programacao')
-  ) {
-    return <Cpu className={cls} />;
-  }
-  if (
-    s.includes('escola') ||
-    s.includes('autoescola') ||
-    s.includes('idiomas') ||
-    s.includes('creche') ||
-    s.includes('reforco') ||
-    s.includes('cursinho') ||
-    s.includes('cursos')
-  ) {
-    return <GraduationCap className={cls} />;
-  }
-  if (s.includes('seguranca') || s.includes('portaria')) return <Shield className={cls} />;
-  if (
-    s.includes('otica') ||
-    s.includes('joalheria') ||
-    s.includes('semijoias') ||
-    s.includes('relojoaria') ||
-    s.includes('perfumaria') ||
-    s.includes('cosmeticos') ||
     s.includes('roupas') ||
     s.includes('boutique') ||
     s.includes('moda') ||
-    s.includes('calcados') ||
-    s.includes('suplementos') ||
-    s.includes('moveis') ||
-    s.includes('decoracao') ||
-    s.includes('colchoes') ||
-    s.includes('brinquedos') ||
-    s.includes('livraria') ||
-    s.includes('presentes') ||
-    s.includes('tabacaria') ||
-    s.includes('adega') ||
-    s.includes('bebidas') ||
-    s.includes('esportivos') ||
-    s.includes('floricultura') ||
-    s.includes('papelaria')
+    s.includes('costureira') ||
+    s.includes('trajes')
   ) {
+    return <Shirt className={cls} />;
+  }
+  if (s.includes('livraria') || s.includes('reforco') || s.includes('cursinho')) {
+    return <BookOpen className={cls} />;
+  }
+  if (s.includes('farmacia')) return <Pill className={cls} />;
+  if (s.includes('otica')) return <Glasses className={cls} />;
+  if (s.includes('relojoaria')) return <Watch className={cls} />;
+  if (s.includes('igreja')) return <Church className={cls} />;
+  if (s.includes('jardinagem') || s.includes('fazenda') || s.includes('agropecuaria')) {
+    return <Trees className={cls} />;
+  }
+  if (s.includes('transportadora') || s.includes('mudancas') || s.includes('motoboy')) {
+    return <Truck className={cls} />;
+  }
+  if (s.includes('viagens') || s.includes('hotel') || s.includes('pousada')) {
+    return <Plane className={cls} />;
+  }
+  if (s.includes('piscinas')) return <Droplets className={cls} />;
+  if (s.includes('solar')) return <Sun className={cls} />;
+  if (s.includes('chaveiro')) return <KeyRound className={cls} />;
+  if (s.includes('internet') || s.includes('provedor')) return <Wifi className={cls} />;
+  if (s.includes('cervejaria') || s.includes('vinicola') || s.includes('adega')) {
+    return <Wine className={cls} />;
+  }
+  if (s.includes('musica') || s.includes('dj') || s.includes('banda') || s.includes('gravacao')) {
+    return <Music className={cls} />;
+  }
+  if (s.includes('artes') || s.includes('designer grafico') || s.includes('tatuagem')) {
+    return <Palette className={cls} />;
+  }
+  if (s.includes('churrascaria') || s.includes('espetinho')) return <Flame className={cls} />;
+  if (s.includes('barbearia') || s.includes('salao') || s.includes('sobrancelha') || s.includes('estetica')) {
+    return <Scissors className={cls} />;
+  }
+  if (s.includes('pizzaria')) return <Pizza className={cls} />;
+  if (s.includes('restaurante') || s.includes('cantina') || s.includes('marmitaria') || s.includes('buffet')) {
+    return <UtensilsCrossed className={cls} />;
+  }
+  if (s.includes('cafeteria') || s.includes('padaria') || s.includes('confeitaria') || s.includes('sorveteria')) {
+    return <Coffee className={cls} />;
+  }
+  if (s.includes('hamburgueria') || s.includes('acougue') || s.includes('supermercado')) {
+    return <Beef className={cls} />;
+  }
+  if (s.includes('pet') || s.includes('veterinaria')) return <PawPrint className={cls} />;
+  if (s.includes('mecanica') || s.includes('auto') || s.includes('veiculos') || s.includes('motos')) {
+    return <Car className={cls} />;
+  }
+  if (s.includes('clinica') || s.includes('dentista') || s.includes('psicologo') || s.includes('medico')) {
+    return <Stethoscope className={cls} />;
+  }
+  if (s.includes('saude') || s.includes('fisioterapia') || s.includes('nutricao')) {
+    return <HeartPulse className={cls} />;
+  }
+  if (s.includes('academia') || s.includes('crossfit') || s.includes('pilates') || s.includes('yoga')) {
+    return <Dumbbell className={cls} />;
+  }
+  if (s.includes('advocacia') || s.includes('advogado')) return <Scale className={cls} />;
+  if (s.includes('contabilidade') || s.includes('consultoria') || s.includes('coworking')) {
+    return <Briefcase className={cls} />;
+  }
+  if (s.includes('imobiliaria') || s.includes('imoveis') || s.includes('condominios')) {
+    return <Home className={cls} />;
+  }
+  if (s.includes('fotografia') || s.includes('fotografo') || s.includes('filmagem')) {
+    return <Camera className={cls} />;
+  }
+  if (s.includes('informatica') || s.includes('celulares') || s.includes('apps') || s.includes('ti')) {
+    return <Cpu className={cls} />;
+  }
+  if (s.includes('escola') || s.includes('autoescola') || s.includes('idiomas')) {
+    return <GraduationCap className={cls} />;
+  }
+  if (s.includes('seguranca') || s.includes('portaria')) return <Shield className={cls} />;
+  if (s.includes('calcados') || s.includes('moveis') || s.includes('decoracao')) {
     return <ShoppingBag className={cls} />;
   }
-  if (
-    s.includes('marketing') ||
-    s.includes('sites') ||
-    s.includes('social media') ||
-    s.includes('designer grafico')
-  ) {
+  if (s.includes('marketing') || s.includes('sites') || s.includes('social media')) {
     return <Sparkle className={cls} />;
   }
-  if (
-    s.includes('vidracaria') ||
-    s.includes('arquitetura') ||
-    s.includes('arquiteto') ||
-    s.includes('engenharia') ||
-    s.includes('topografia') ||
-    s.includes('interiores') ||
-    s.includes('marmoraria') ||
-    s.includes('serralheria') ||
-    s.includes('marcenaria') ||
-    s.includes('ar-condicionado') ||
-    s.includes('solar') ||
-    s.includes('grafica') ||
-    s.includes('dedetizadora') ||
-    s.includes('chaveiro') ||
-    s.includes('eletricista') ||
-    s.includes('encanador') ||
-    s.includes('pintor') ||
-    s.includes('construcao') ||
-    s.includes('tintas') ||
-    s.includes('madeireira') ||
-    s.includes('artesanato') ||
-    s.includes('comunicacao') ||
-    s.includes('brindes') ||
-    s.includes('estamparia') ||
-    s.includes('costureira') ||
-    s.includes('lavanderia') ||
-    s.includes('sapataria') ||
-    s.includes('limpeza') ||
-    s.includes('jardinagem') ||
-    s.includes('piscinas') ||
-    s.includes('construtora') ||
-    s.includes('reformas') ||
-    s.includes('marido') ||
-    s.includes('gesso') ||
-    s.includes('toldos') ||
-    s.includes('cortinas') ||
-    s.includes('cacambas') ||
-    s.includes('desentupidora') ||
-    s.includes('pocos') ||
-    s.includes('locacao') ||
-    s.includes('convites') ||
-    s.includes('trajes') ||
-    s.includes('funeraria')
-  ) {
+  if (s.includes('construcao') || s.includes('eletricista') || s.includes('encanador') || s.includes('pintor')) {
     return <Wrench className={cls} />;
   }
+  if (s.includes('porto') || s.includes('nautica')) return <Anchor className={cls} />;
   return <Building2 className={cls} />;
 }
 
@@ -804,10 +672,20 @@ interface LocationSelectProps {
   value: string;
   options: string[];
   onChange: (value: string) => void;
+  searchable?: boolean;
+  loading?: boolean;
 }
 
-const LocationSelect: React.FC<LocationSelectProps> = ({ label, value, options, onChange }) => {
+const LocationSelect: React.FC<LocationSelectProps> = ({
+  label,
+  value,
+  options,
+  onChange,
+  searchable = false,
+  loading = false,
+}) => {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -820,12 +698,23 @@ const LocationSelect: React.FC<LocationSelectProps> = ({ label, value, options, 
     return () => document.removeEventListener('mousedown', onOutside);
   }, []);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((opt) => opt.toLowerCase().includes(q));
+  }, [options, query]);
+
   return (
     <div ref={containerRef} className="relative space-y-1">
-      <span className="block text-[10px] font-mono uppercase text-zinc-400">{label}</span>
+      <span className="block text-[10px] font-mono uppercase text-zinc-400">
+        {label} {loading ? '• carregando...' : ''}
+      </span>
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          setOpen((prev) => !prev);
+          setQuery('');
+        }}
         aria-expanded={open}
         className="w-full flex items-center justify-between gap-2 rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white hover:border-white/25 transition-colors"
       >
@@ -840,9 +729,18 @@ const LocationSelect: React.FC<LocationSelectProps> = ({ label, value, options, 
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-[#0c0c11] border border-white/15 p-1 shadow-2xl max-h-60 overflow-y-auto"
+          className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-[#0c0c11] border border-white/15 p-1.5 shadow-2xl max-h-64 overflow-y-auto space-y-1"
         >
-          {options.map((opt) => {
+          {searchable && (
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Filtrar (${options.length})...`}
+              className="w-full rounded-lg bg-[#050508] border border-white/10 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-white/25"
+            />
+          )}
+          {filtered.map((opt) => {
             const active = opt === value;
             return (
               <button
@@ -1003,10 +901,47 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
     [locations, country],
   );
   const [stateRegion, setStateRegion] = useState('Paraná');
-  const citiesForState = useMemo(
-    () => locations[country]?.[stateRegion] ?? [],
-    [locations, country, stateRegion],
-  );
+  const [ibgeCities, setIbgeCities] = useState<Record<string, string[]>>({});
+  const [loadingCities, setLoadingCities] = useState(false);
+
+  useEffect(() => {
+    if (country !== 'Brasil') return;
+    const uf = STATE_UF_MAP[stateRegion];
+    if (!uf || ibgeCities[uf]) return;
+
+    let cancelled = false;
+    setLoadingCities(true);
+    fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: Array<{ nome?: string }>) => {
+        if (cancelled || !Array.isArray(data)) return;
+        const names = data
+          .map((m) => m.nome)
+          .filter((n): n is string => Boolean(n))
+          .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        if (names.length > 0) {
+          setIbgeCities((prev) => ({ ...prev, [uf]: names }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingCities(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [country, stateRegion, ibgeCities]);
+
+  const citiesForState = useMemo(() => {
+    const fallback = locations[country]?.[stateRegion] ?? [];
+    if (country !== 'Brasil') return fallback;
+    const uf = STATE_UF_MAP[stateRegion];
+    const full = uf ? ibgeCities[uf] : undefined;
+    if (!full || full.length === 0) return fallback;
+    return Array.from(new Set([...fallback, ...full]));
+  }, [locations, country, stateRegion, ibgeCities]);
+
   const [city, setCity] = useState('Londrina');
   const [neighborhood, setNeighborhood] = useState('');
 
@@ -1198,8 +1133,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
   if (!started) {
     return (
-      <div className="space-y-5">
-        <div className="text-center py-4 space-y-1.5">
+      <div className="min-h-[680px] flex flex-col justify-center space-y-8 py-8">
+        <div className="text-center space-y-2">
           <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
             O que vamos criar hoje?
           </h1>
@@ -1208,7 +1143,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 w-full max-w-4xl mx-auto">
           <div className="rounded-2xl border border-white/12 bg-[#08080c] p-6 flex flex-col justify-between space-y-6">
             <div className="space-y-3">
               <div className="w-10 h-10 rounded-xl border border-white/15 bg-white/[0.04] flex items-center justify-center">
@@ -1263,7 +1198,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <aside className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#07070b] p-5 space-y-5">
           <div className="flex items-center gap-4">
             <div
@@ -1355,7 +1290,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
           </div>
         </aside>
 
-        <section className="lg:col-span-8 relative rounded-2xl border border-white/10 bg-[#07070b] p-5 sm:p-6 overflow-visible min-h-[580px] flex flex-col justify-between">
+        <section className="lg:col-span-8 relative rounded-2xl border border-white/10 bg-[#07070b] p-5 sm:p-6 overflow-visible min-h-[680px] flex flex-col justify-between">
           <div className="relative z-10 space-y-5">
             {stepIndex === 0 && !nicheConfirmed && (
               <>
@@ -1377,12 +1312,12 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                     type="text"
                     value={searchNiche}
                     onChange={(e) => setSearchNiche(e.target.value)}
-                    placeholder="Buscar nicho... (ex: barbearia, pizzaria, advocacia)"
+                    placeholder="Buscar nicho... (ex: joias, barbearia, pizzaria)"
                     className="w-full rounded-xl bg-[#0c0c11] border border-white/12 pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-white/30"
                   />
                 </div>
 
-                <div className="max-h-[380px] overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="max-h-[540px] overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {filteredNiches.map((item) => {
                     const selected = niche === item.label;
                     return (
@@ -1394,7 +1329,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                           setNiche(item.label);
                           setNicheConfirmed(true);
                         }}
-                        className="nexo-niche-card p-3.5 text-left min-h-[88px] flex flex-col justify-between gap-2.5"
+                        className="nexo-niche-card p-3.5 text-left min-h-[96px] flex flex-col justify-between gap-2.5"
                       >
                         <NicheIcon label={item.label} />
                         <span className="text-xs font-medium text-white leading-snug">
@@ -1487,7 +1422,10 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       options={statesForCountry}
                       onChange={(nextState) => {
                         setStateRegion(nextState);
-                        setCity((locations[country]?.[nextState] ?? [])[0] ?? '');
+                        const uf = STATE_UF_MAP[nextState];
+                        const nextList =
+                          (uf && ibgeCities[uf]) || locations[country]?.[nextState] || [];
+                        setCity(nextList.includes('Londrina') ? 'Londrina' : nextList[0] ?? '');
                       }}
                     />
 
@@ -1496,6 +1434,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       value={city}
                       options={citiesForState}
                       onChange={setCity}
+                      searchable
+                      loading={loadingCities}
                     />
 
                     <div className="space-y-1">
@@ -1547,7 +1487,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       type="text"
                       value={projectName}
                       onChange={(e) => setProjectName(e.target.value)}
-                      placeholder="Ex: Forno & Massa"
+                      placeholder="Ex: Prata & Ouro"
                       className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
                     />
                   </label>
@@ -1633,11 +1573,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
                 <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold text-white">
-                        Anexar link do site pronto
-                      </p>
-                    </div>
+                    <p className="text-xs font-semibold text-white">Anexar link do site pronto</p>
                     <button
                       type="button"
                       role="switch"

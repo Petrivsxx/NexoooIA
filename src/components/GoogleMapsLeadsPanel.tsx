@@ -51,6 +51,12 @@ const REGION_CODE_MAP: Record<string, string> = {
   'Estados Unidos': 'US',
 };
 
+const COUNTRY_PHONE_CC: Record<string, string> = {
+  Brasil: '55',
+  Portugal: '351',
+  'Estados Unidos': '1',
+};
+
 type PlaceItem = {
   id?: string | null;
   displayName?: string | null;
@@ -97,7 +103,7 @@ function extractInstagramUrl(lead: LocalLead): string | undefined {
   return match ? `https://instagram.com/${match[1]}` : undefined;
 }
 
-function extractWhatsAppUrl(lead: LocalLead): string | undefined {
+function extractWhatsAppUrl(lead: LocalLead, country: string): string | undefined {
   const anyLead = lead as unknown as Record<string, unknown>;
   const direct =
     (typeof anyLead.whatsappUrl === 'string' && anyLead.whatsappUrl) ||
@@ -107,28 +113,29 @@ function extractWhatsAppUrl(lead: LocalLead): string | undefined {
 
   const digits = (lead.phone ?? '').replace(/\D/g, '');
   if (digits.length < 10) return undefined;
-  const withCountry = digits.startsWith('55') ? digits : `55${digits}`;
-  return `https://wa.me/${withCountry}`;
+  const cc = COUNTRY_PHONE_CC[country] ?? '55';
+  const normalized = digits.startsWith(cc) ? digits : `${cc}${digits}`;
+  return `https://wa.me/${normalized}`;
 }
 
-function resolveLeadChannels(lead: LocalLead): LeadChannels {
+function resolveLeadChannels(lead: LocalLead, country: string): LeadChannels {
   const raw = getLeadChannels(lead) as unknown;
+  const fallbackWa = extractWhatsAppUrl(lead, country);
+  const fallbackIg = extractInstagramUrl(lead);
 
   if (Array.isArray(raw)) {
     const lower = raw.map((x) => String(x).toLowerCase());
-    const whatsappUrl = extractWhatsAppUrl(lead);
-    const instagramUrl = extractInstagramUrl(lead);
     return {
-      hasWhatsApp: lower.some((x) => x.includes('whatsapp')) || Boolean(whatsappUrl),
-      hasInstagram: lower.some((x) => x.includes('instagram')) || Boolean(instagramUrl),
-      whatsappUrl,
-      instagramUrl,
+      hasWhatsApp: lower.some((x) => x.includes('whatsapp')) || Boolean(fallbackWa),
+      hasInstagram: lower.some((x) => x.includes('instagram')) || Boolean(fallbackIg),
+      whatsappUrl: fallbackWa,
+      instagramUrl: fallbackIg,
     };
   }
 
   const obj = (raw ?? {}) as Partial<LeadChannels>;
-  const whatsappUrl = obj.whatsappUrl ?? extractWhatsAppUrl(lead);
-  const instagramUrl = obj.instagramUrl ?? extractInstagramUrl(lead);
+  const whatsappUrl = obj.whatsappUrl ?? fallbackWa;
+  const instagramUrl = obj.instagramUrl ?? fallbackIg;
 
   return {
     hasWhatsApp: Boolean(obj.hasWhatsApp ?? whatsappUrl),
@@ -318,6 +325,14 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
       ) {
         window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
         setErrorMsg('Limite de cota do Google Maps atingido temporariamente.');
+      } else if (
+        msg.includes('REQUEST_DENIED') ||
+        msg.includes('API_KEY_INVALID') ||
+        msg.includes('RefererNotAllowed')
+      ) {
+        setErrorMsg(
+          'Chave do Google Maps bloqueada ou sem Places API (New) ativa. Confira restrições de domínio/API no Google Cloud.',
+        );
       } else {
         setErrorMsg(
           'Não foi possível buscar empresas reais no Google Maps agora. Verifique sua conexão e tente novamente.',
@@ -480,7 +495,7 @@ const InnerPlacesSearch: React.FC<InnerSearchProps> = ({
               <tbody className="divide-y divide-white/[0.06]">
                 {qualifiedLeads.map((lead) => {
                   const selected = selectedLeadId === lead.id;
-                  const channels = resolveLeadChannels(lead);
+                  const channels = resolveLeadChannels(lead, country);
                   const mapsHref =
                     lead.googleMapsUri ||
                     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(

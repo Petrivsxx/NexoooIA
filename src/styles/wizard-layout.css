@@ -1,20 +1,8 @@
+/* Base fluida e proteção contra cortes no wizard */
 .nexo-wizard-root {
   width: 100%;
   max-width: 100%;
   overflow-x: clip;
-}
-
-/* Reduz granulação/ruído global no zoom 100% e desliga em telas muito pequenas */
-.nexo-noise-off::before,
-.nexo-noise-off::after {
-  opacity: 0.012 !important;
-  background-image: none !important;
-}
-
-@media (max-width: 1024px) {
-  .nexo-wizard-root * {
-    backdrop-filter: none !important;
-  }
 }
 
 .nexo-watermark-layer {
@@ -30,74 +18,125 @@
   overflow-y: auto;
 }
 
-/* Grid sutil com vinheta no fundo */
+/* Granulação fina controlada: reduz o ruído gigante sem zerar a textura */
+.nexo-grain-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.035;
+  mix-blend-mode: soft-light;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.45) 0.55px, transparent 0.55px);
+  background-size: 3px 3px;
+}
+
+html::before,
+html::after,
+body::before,
+body::after,
+#root::before,
+#root::after,
+.nexo-noise-off::before,
+.nexo-noise-off::after,
+[class*="noise"]::before,
+[class*="noise"]::after,
+[class*="grain"]::before,
+[class*="grain"]::after {
+  content: none !important;
+  background-image: none !important;
+  opacity: 0 !important;
+}
+
+/* Grid sutil com vinheta */
 .nexo-grid-bg {
-  background-color: #07070b;
+  position: relative;
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 58%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05), transparent 60%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
   background-size: 100% 100%, 36px 36px, 36px 36px;
 }
 
-/* Glow + feixe de luz no rodapé da sidebar */
+/* Sidebar sempre ativa em todas as rotas (Dashboard + Wizard) */
+[data-app-sidebar="true"],
+.app-sidebar,
+aside.sidebar,
+aside[class*="sidebar"],
 .nexo-sidebar-glow {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
 
+[data-app-sidebar="true"]::before,
+.app-sidebar::before,
+aside.sidebar::before,
+aside[class*="sidebar"]::before,
 .nexo-sidebar-glow::before {
-  content: "";
+  content: "" !important;
+  display: block !important;
   position: absolute;
   left: -35%;
   bottom: 18px;
-  width: 170%;
-  height: 92px;
+  width: 175%;
+  height: 112px;
   background: linear-gradient(
     102deg,
-    transparent 15%,
-    rgba(255, 255, 255, 0.08) 45%,
-    rgba(255, 255, 255, 0.18) 52%,
-    transparent 82%
+    transparent 12%,
+    rgba(255, 255, 255, 0.08) 44%,
+    rgba(255, 255, 255, 0.22) 52%,
+    transparent 84%
   );
-  filter: blur(10px);
+  filter: blur(12px);
   transform: rotate(-8deg);
   pointer-events: none;
   z-index: 0;
+  opacity: 1 !important;
 }
 
+[data-app-sidebar="true"]::after,
+.app-sidebar::after,
+aside.sidebar::after,
+aside[class*="sidebar"]::after,
 .nexo-sidebar-glow::after {
-  content: "";
+  content: "" !important;
+  display: block !important;
   position: absolute;
   left: 50%;
-  bottom: -56px;
-  width: 280px;
-  height: 170px;
+  bottom: -64px;
+  width: 320px;
+  height: 190px;
   transform: translateX(-50%);
   background: radial-gradient(
     ellipse at center,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.08) 45%,
-    transparent 74%
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.08) 48%,
+    transparent 75%
   );
   pointer-events: none;
   z-index: 0;
+  opacity: 1 !important;
 }
 
+[data-app-sidebar="true"] > *,
+.app-sidebar > *,
+aside.sidebar > *,
+aside[class*="sidebar"] > *,
 .nexo-sidebar-glow > * {
   position: relative;
   z-index: 1;
 }
 
-/* Card com brilho radial suave no hover */
+/* Spotlight no hover dos cards */
 .nexo-card-spotlight {
   position: relative;
   overflow: hidden;
-  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
 }
 
 .nexo-card-spotlight::before {
-  content: "";
+  content: "" !important;
+  display: block !important;
   position: absolute;
   inset: -1px;
   background: radial-gradient(
@@ -119,14 +158,15 @@
   opacity: 1;
 }
 
-/* Shimmer de borda / varredura nos botões */
+/* Shimmer nos botões */
 .nexo-border-shimmer {
   position: relative;
   overflow: hidden;
 }
 
 .nexo-border-shimmer::after {
-  content: "";
+  content: "" !important;
+  display: block !important;
   position: absolute;
   inset: 0;
   background: linear-gradient(
@@ -149,9 +189,19 @@
   }
 }
 
+@media (max-width: 1024px) {
+  .nexo-wizard-root * {
+    backdrop-filter: none !important;
+  }
+
+  .nexo-grain-overlay {
+    opacity: 0.02;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nexo-border-shimmer::after {
     animation: none;
-    display: none;
+    display: none !important;
   }
 }

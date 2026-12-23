@@ -27,7 +27,6 @@
   }
 }
 
-/* Subtle dark engineering grid with soft crosshair glow */
 .bg-nexo-grid {
   background-color: #030305;
   background-image:
@@ -43,7 +42,6 @@
   background-size: 40px 40px;
 }
 
-/* Micro-grid do dashboard */
 .nexo-video-grid {
   background-color: #050507;
   background-image:
@@ -52,7 +50,6 @@
   background-size: 44px 44px;
 }
 
-/* Luminous monochrome overhead horizon arc matching reference */
 .hero-overhead-arc {
   position: absolute;
   left: 50%;
@@ -94,7 +91,6 @@
   animation: nexoFloorPulse 7.5s ease-in-out infinite;
 }
 
-/* Perspective vanishing grid at bottom of sidebar */
 .sidebar-perspective-grid {
   position: absolute;
   inset-x: 0;
@@ -135,7 +131,6 @@
   animation: nexoHorizonGlow 5s ease-in-out infinite;
 }
 
-/* Monochrome spotlight hover card with subtle lift */
 .nexo-card {
   position: relative;
   background-color: #09090b;
@@ -172,7 +167,6 @@
   opacity: 1;
 }
 
-/* Cards, nichos quadrados e marca d'água do wizard */
 .nexo-card-surface,
 .nexo-niche-card {
   background: rgba(12, 12, 15, 0.88);
@@ -201,7 +195,6 @@
   color: rgba(255, 255, 255, 0.035);
 }
 
-/* Subtle hover lift opt-in for interactive cards */
 .nexo-lift {
   transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -211,7 +204,6 @@
   transform: translateY(-3px);
 }
 
-/* Section heading silver glow underline with animated sweep */
 .heading-underline-glow {
   position: relative;
   width: 116px;
@@ -231,7 +223,6 @@
   animation: nexoUnderlineSweep 3.8s ease-in-out infinite;
 }
 
-/* Primary CTA light shimmer */
 .nexo-btn-shimmer {
   position: relative;
   overflow: hidden;
@@ -255,7 +246,6 @@
   animation: nexoShimmer 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* Shimmer em CTA (variante de borda/faixa) */
 .nexo-border-shimmer {
   position: relative;
   overflow: hidden;
@@ -276,17 +266,14 @@
   animation: nexo-shimmer-sweep 5.5s ease-in-out infinite;
 }
 
-/* Pulsing featured card border glow */
 .nexo-glow-border {
   animation: nexoBorderPulse 4.5s ease-in-out infinite;
 }
 
-/* Subtle floating element */
 .nexo-float {
   animation: nexoFloat 5.5s ease-in-out infinite;
 }
 
-/* Scroll reveal utility */
 [data-reveal] {
   opacity: 0;
   transform: translateY(22px);
@@ -301,7 +288,6 @@
   transform: translateY(0);
 }
 
-/* Ambient radar / status ping ring */
 .nexo-ping-ring {
   position: relative;
 }
@@ -315,18 +301,15 @@
   animation: nexoPing 2.1s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-/* Bar grow animation for Dashboard chart */
 .nexo-bar-grow {
   transform-origin: bottom center;
   animation: nexoBarGrow 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Mobile drawer slide in */
 .animate-nexo-drawer {
   animation: nexoDrawerIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Soft ambient drifting hero light orb (GPU-composited gradient, zero blur thrash) */
 .nexo-hero-orb {
   position: absolute;
   border-radius: 9999px;
@@ -345,7 +328,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Overlays globais (granulação, vinheta e névoa) */
 .nexo-grain-overlay {
   pointer-events: none;
   position: fixed;
@@ -402,7 +384,6 @@
   background: radial-gradient(at 50% 68%, rgba(225, 229, 235, 0.13), rgba(225, 229, 235, 0.035) 45%, transparent 72%);
 }
 
-/* Brilho na barra do terminal */
 .nexo-progress-shine {
   position: relative;
   overflow: hidden;
@@ -417,7 +398,6 @@
   animation: nexo-scanline 1.6s ease-in-out infinite;
 }
 
-/* Custom sleek dark scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -434,138 +414,69 @@
 }
 
 @keyframes nexoFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes nexoModalIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+  from { opacity: 0; transform: scale(0.96) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 @keyframes nexoDrawerIn {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
 }
 
 @keyframes nexoArcPulse {
   0%, 100% {
     opacity: 0.88;
-    box-shadow:
-      0 -1px 22px rgba(255, 255, 255, 0.32),
-      0 -12px 90px rgba(255, 255, 255, 0.12);
+    box-shadow: 0 -1px 22px rgba(255, 255, 255, 0.32), 0 -12px 90px rgba(255, 255, 255, 0.12);
   }
   50% {
     opacity: 1;
-    box-shadow:
-      0 -1px 32px rgba(255, 255, 255, 0.5),
-      0 -14px 118px rgba(255, 255, 255, 0.22);
+    box-shadow: 0 -1px 32px rgba(255, 255, 255, 0.5), 0 -14px 118px rgba(255, 255, 255, 0.22);
   }
 }
 
 @keyframes nexoFloorPulse {
-  0%, 100% {
-    opacity: 0.78;
-    transform: translateX(-50%) scaleX(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(-50%) scaleX(1.06);
-  }
+  0%, 100% { opacity: 0.78; transform: translateX(-50%) scaleX(1); }
+  50% { opacity: 1; transform: translateX(-50%) scaleX(1.06); }
 }
 
 @keyframes nexoGridDrift {
-  0% {
-    background-position: 0 0, 0 0;
-  }
-  100% {
-    background-position: 0 20px, 0 20px;
-  }
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 0 20px, 0 20px; }
 }
 
 @keyframes nexoHorizonGlow {
-  0%, 100% {
-    opacity: 0.75;
-    transform: translateX(-50%) scaleX(0.95);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(-50%) scaleX(1.1);
-  }
+  0%, 100% { opacity: 0.75; transform: translateX(-50%) scaleX(0.95); }
+  50% { opacity: 1; transform: translateX(-50%) scaleX(1.1); }
 }
 
 @keyframes nexoUnderlineSweep {
-  0% {
-    transform: translateX(-120%);
-  }
-  55%, 100% {
-    transform: translateX(120%);
-  }
+  0% { transform: translateX(-120%); }
+  55%, 100% { transform: translateX(120%); }
 }
 
 @keyframes nexoShimmer {
-  0% {
-    left: -60%;
-  }
-  28%, 100% {
-    left: 145%;
-  }
+  0% { left: -60%; }
+  28%, 100% { left: 145%; }
 }
 
 @keyframes nexo-shimmer-sweep {
-  0%, 68% {
-    transform: translateX(-140%);
-  }
-  100% {
-    transform: translateX(140%);
-  }
-}
-
-@keyframes nexo-panel-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  0%, 68% { transform: translateX(-140%); }
+  100% { transform: translateX(140%); }
 }
 
 @keyframes nexo-route-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes nexo-scanline {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(260%);
-  }
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
 }
 
 @keyframes nexoBorderPulse {
@@ -580,45 +491,23 @@
 }
 
 @keyframes nexoFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
 }
 
 @keyframes nexoPing {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.75;
-  }
-  80%, 100% {
-    transform: scale(2.15);
-    opacity: 0;
-  }
+  0% { transform: scale(0.9); opacity: 0.75; }
+  80%, 100% { transform: scale(2.15); opacity: 0; }
 }
 
 @keyframes nexoBarGrow {
-  from {
-    transform: scaleY(0);
-    opacity: 0.2;
-  }
-  to {
-    transform: scaleY(1);
-    opacity: 1;
-  }
+  from { transform: scaleY(0); opacity: 0.2; }
+  to { transform: scaleY(1); opacity: 1; }
 }
 
 @keyframes nexoOrbDrift {
-  from {
-    transform: translate3d(-18px, 6px, 0) scale(0.96);
-    opacity: 0.65;
-  }
-  to {
-    transform: translate3d(20px, -14px, 0) scale(1.06);
-    opacity: 1;
-  }
+  from { transform: translate3d(-18px, 6px, 0) scale(0.96); opacity: 0.65; }
+  to { transform: translate3d(20px, -14px, 0) scale(1.06); opacity: 1; }
 }
 
 .animate-nexo-in,
@@ -644,13 +533,8 @@
 .stagger-8 { animation-delay: 430ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  [data-reveal] {
-    opacity: 1 !important;
-    transform: none !important;
-  }
+  html { scroll-behavior: auto; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

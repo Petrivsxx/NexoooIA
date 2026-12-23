@@ -45,7 +45,7 @@ function copyToClipboardSync(text: string): void {
     document.execCommand('copy');
     document.body.removeChild(textarea);
   } catch {
-    // Ignora falhas de fallback
+    // Fallback ignorado em contextos restritos
   }
 }
 
@@ -105,33 +105,18 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
   const stage = useMemo(() => {
     if (progress < 30) {
-      return {
-        title: 'Analisando seu nicho...',
-        subtitle: 'Lendo o mercado do cliente',
-      };
+      return { title: 'Analisando seu nicho...', subtitle: 'Lendo o mercado do cliente' };
     }
     if (progress < 55) {
-      return {
-        title: 'Estruturando o projeto...',
-        subtitle: 'Montando as seções',
-      };
+      return { title: 'Estruturando o projeto...', subtitle: 'Montando as seções' };
     }
     if (progress < 80) {
-      return {
-        title: 'Otimizando para vendas...',
-        subtitle: 'Aplicando quebras e prova',
-      };
+      return { title: 'Otimizando para vendas...', subtitle: 'Aplicando quebras e prova' };
     }
     if (progress < 100) {
-      return {
-        title: 'Finalizando o prompt...',
-        subtitle: 'Ajustando os últimos detalhes',
-      };
+      return { title: 'Finalizando o prompt...', subtitle: 'Ajustando os últimos detalhes' };
     }
-    return {
-      title: 'Tudo pronto!',
-      subtitle: 'Finalização liberada',
-    };
+    return { title: 'Tudo pronto!', subtitle: 'Finalização liberada' };
   }, [progress]);
 
   if (!open) return null;

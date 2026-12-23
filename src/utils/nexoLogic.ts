@@ -71,6 +71,26 @@ export function isProfileExpired(
   return target <= now.getTime();
 }
 
+export function getLockReasonLabel(profile?: Profile | null): string {
+  if (!profile) return 'Sessão bloqueada.';
+  if (profile.role === 'admin') return '';
+
+  switch (profile.subscription_status) {
+    case 'expired':
+      return 'Sua assinatura expirou. Renove para continuar usando o Nexo IA.';
+    case 'canceled':
+      return 'Sua assinatura foi cancelada.';
+    case 'refunded':
+      return 'O pagamento foi reembolsado e o acesso foi encerrado.';
+    case 'chargeback':
+      return 'O acesso foi suspenso por contestação de pagamento (chargeback).';
+    case 'pending':
+      return 'Seu pagamento está pendente de confirmação.';
+    default:
+      return 'Acesso bloqueado.';
+  }
+}
+
 export function sanitizePhoneForWhatsApp(phone?: string): string {
   const digits = (phone ?? '').replace(/\D/g, '');
   if (!digits) return '';

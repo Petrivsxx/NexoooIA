@@ -112,7 +112,7 @@ export const AppShell: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('new-project')}
-          className={`nexo-btn-shimmer nexo-border-shimmer w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white text-zinc-950 font-semibold text-sm hover:bg-zinc-200 transition-all active:scale-[0.98] shadow-[0_0_24px_rgba(255,255,255,0.12)] ${
+          className={`nexo-border-shimmer w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white text-zinc-950 font-semibold text-sm hover:bg-zinc-200 transition-all active:scale-[0.98] shadow-[0_0_24px_rgba(255,255,255,0.12)] ${
             section === 'new-project' ? 'ring-2 ring-white/30' : ''
           }`}
         >
@@ -241,7 +241,7 @@ export const AppShell: React.FC = () => {
       <div className="nexo-globe-aura" aria-hidden="true" />
       <div className="nexo-vignette-soft" aria-hidden="true" />
 
-      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 lg:left-0 bg-[#030305] border-r border-white/[0.07] z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:w-56 lg:fixed lg:inset-y-0 lg:left-0 bg-[#030305] border-r border-white/[0.07] z-30">
         {sidebarContent}
       </aside>
 
@@ -270,7 +270,7 @@ export const AppShell: React.FC = () => {
         </div>
       )}
 
-      <div className="flex-1 lg:pl-60 pt-14 lg:pt-0 min-w-0 flex flex-col min-h-screen relative z-10">
+      <div className="flex-1 lg:pl-56 pt-14 lg:pt-0 min-w-0 flex flex-col min-h-screen relative z-10">
         <header className="hidden lg:flex items-center gap-3 h-12 px-6 border-b border-white/[0.06] bg-[#030305]/80 backdrop-blur-sm sticky top-0 z-20">
           <PanelLeft className="w-4 h-4 text-zinc-500" />
           <span className="h-4 w-px bg-white/10" aria-hidden="true" />
@@ -279,8 +279,8 @@ export const AppShell: React.FC = () => {
           </span>
         </header>
 
-        <main className="flex-1 w-full max-w-[1260px] mx-auto px-5 sm:px-8 py-7 sm:py-9">
-          <div key={section} className="animate-nexo-in nexo-animate-in nexo-route-enter">
+        <main className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-7 py-6 sm:py-8">
+          <div key={section} className="animate-nexo-in nexo-route-enter">
             {section === 'dashboard' && isAdmin && <DashboardAdmin />}
             {section === 'new-project' && (
               <ProjectWizard

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Copy, ExternalLink, X } from 'lucide-react';
+import { CheckCircle2, ExternalLink, X } from 'lucide-react';
 
 export interface TerminalModalProps {
   open: boolean;
@@ -35,7 +35,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
       return true;
     }
   } catch {
-    // Fallback below for restricted contexts
+    // Fallback abaixo para contextos restritos
   }
 
   try {
@@ -64,19 +64,12 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   onFinish,
 }) => {
   const [progress, setProgress] = useState(skipAnimation ? 100 : 0);
-  const [prompt, setPrompt] = useState(initialPrompt);
-  const [copied, setCopied] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const autoCopiedRef = useRef(false);
 
   useEffect(() => {
-    setPrompt(initialPrompt);
-  }, [initialPrompt, open]);
-
-  useEffect(() => {
     if (!open) {
       autoCopiedRef.current = false;
-      setCopied(false);
       setShowToast(false);
       setProgress(skipAnimation ? 100 : 0);
       return;
@@ -86,7 +79,6 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       autoCopiedRef.current = true;
       void copyToClipboard(initialPrompt).then((ok) => {
         if (ok) {
-          setCopied(true);
           setShowToast(true);
           window.setTimeout(() => setShowToast(false), 4500);
         }
@@ -154,19 +146,9 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-  const handleManualCopy = async () => {
-    const ok = await copyToClipboard(prompt);
-    if (ok) {
-      setCopied(true);
-      setShowToast(true);
-      window.setTimeout(() => setShowToast(false), 3000);
-    }
-  };
-
   const handleFinalizeClick = async () => {
     if (!isDone) return;
-    await copyToClipboard(prompt);
-    setCopied(true);
+    await copyToClipboard(initialPrompt);
 
     const popup = window.open(
       GOOGLE_AI_STUDIO_URL,
@@ -177,7 +159,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       window.location.assign(GOOGLE_AI_STUDIO_URL);
     }
 
-    onFinalize(prompt);
+    onFinalize(initialPrompt);
     onFinish?.();
   };
 
@@ -185,7 +167,6 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
         <div className="w-full max-w-2xl rounded-2xl bg-[#09090c] border border-white/15 p-6 shadow-2xl nexo-route-enter">
-          {/* Header */}
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-xl font-semibold text-white tracking-tight">
@@ -214,7 +195,6 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             </div>
           </div>
 
-          {/* Progress Bar */}
           <div className="mt-4 h-1.5 w-full rounded-full bg-white/10 overflow-hidden relative">
             <div
               className="h-full bg-white transition-[width] duration-150 ease-out relative nexo-progress-shine"
@@ -222,7 +202,6 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             />
           </div>
 
-          {/* macOS-style Terminal Window */}
           <div className="mt-5 rounded-xl bg-[#050507] border border-white/10 overflow-hidden">
             <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#0d0d11] border-b border-white/[0.07]">
               <div className="flex items-center gap-1.5" aria-hidden="true">
@@ -261,40 +240,12 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             </div>
           </div>
 
-          {/* Keep open notice */}
           <p className="mt-3 text-center font-mono text-[10px] tracking-[0.14em] uppercase text-zinc-500">
             {isDone
               ? 'Prompt copiado automaticamente para a área de transferência'
               : '[ NÃO FECHE ESTA JANELA - preparando seu prompt ]'}
           </p>
 
-          {/* Editable Prompt */}
-          <div className="mt-4">
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-[11px] uppercase tracking-wider text-zinc-500">
-                Prompt final
-              </label>
-              <button
-                type="button"
-                onClick={() => void handleManualCopy()}
-                className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 hover:text-white transition-colors"
-              >
-                <Copy className="w-3 h-3" />
-                {copied ? 'Copiado' : 'Copiar prompt'}
-              </button>
-            </div>
-            <textarea
-              value={prompt}
-              onChange={(e) => {
-                setPrompt(e.target.value);
-                setCopied(false);
-              }}
-              rows={4}
-              className="w-full rounded-xl bg-[#040406] border border-white/10 p-3 text-xs text-zinc-200 font-mono focus:outline-none focus:border-white/30 resize-y"
-            />
-          </div>
-
-          {/* Footer CTA */}
           <div className="mt-5 flex flex-col items-center gap-2">
             {isDone && (
               <p className="text-xs text-zinc-400 text-center">
@@ -324,7 +275,6 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         </div>
       </div>
 
-      {/* Bottom-right Toast matching reference */}
       {showToast && (
         <div className="fixed bottom-5 right-5 z-[60] max-w-xs rounded-xl bg-[#0c0c10] border border-white/15 px-4 py-3 shadow-2xl nexo-route-enter">
           <p className="text-xs font-semibold text-white">

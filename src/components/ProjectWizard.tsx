@@ -19,6 +19,25 @@ import {
   Star,
   Phone,
   CheckCircle2,
+  Scissors,
+  Pizza,
+  UtensilsCrossed,
+  PawPrint,
+  Car,
+  Beef,
+  Dumbbell,
+  Scale,
+  Briefcase,
+  Camera,
+  Wrench,
+  ShoppingBag,
+  Cpu,
+  Home,
+  Shield,
+  GraduationCap,
+  HeartPulse,
+  Coffee,
+  Sparkle,
 } from 'lucide-react';
 import type { ProjectItem } from '../types/nexo';
 import { PALETTE_OPTIONS } from './PalettePicker';
@@ -34,11 +53,19 @@ export interface MapsLeadPlace {
   id: string;
   name: string;
   address: string;
-  phone: string;
-  rating: string;
-  reviews: number;
+  phone?: string;
+  rating?: string;
+  reviews?: number;
   website?: string;
-  mapsUrl: string;
+  mapsUrl?: string;
+}
+
+export interface LeadSearchParams {
+  niche: string;
+  mode: 'smart' | 'maps';
+  country: string;
+  state: string;
+  city: string;
 }
 
 export interface WizardDraft {
@@ -68,6 +95,8 @@ interface ProjectWizardProps {
   onProjectSaved?: (project?: ProjectItem) => void;
   buildPrompt?: (draft: WizardDraft) => string;
   niches?: WizardNicheItem[];
+  locations?: Record<string, Record<string, string[]>>;
+  onSearchLeads?: (params: LeadSearchParams) => Promise<MapsLeadPlace[]> | MapsLeadPlace[];
 }
 
 const EXTENDED_PALETTES = [
@@ -78,58 +107,203 @@ const EXTENDED_PALETTES = [
   { id: 'branco-gelo', label: 'Branco Gelo', hex: '#e4e4e7' },
 ];
 
-const BASE_NICHES: string[] = [
-  'Barbearia', 'Pizzaria', 'Restaurante Fino Dining', 'Restaurante de Bairro',
-  'Clínica Odontológica', 'Pet Shop', 'Design de Sobrancelhas', 'Mecânica Automotiva',
-  'Hamburgueria', 'Açaiteria', 'Lava-Rápido', 'Vidraçaria',
-  'Assistência Técnica', 'Academia', 'Escritório de Advocacia', 'Imobiliária',
-  'Contabilidade', 'Estética', 'Odontologia', 'Fisioterapia',
-  'Psicologia', 'Nutrição', 'Dermatologia', 'Veterinária',
-  'Cafeteria', 'Padaria', 'Confeitaria', 'Sushi Bar',
-  'Churrascaria', 'Farmácia', 'Ótica', 'Joalheria',
-  'Funilaria e Pintura', 'Auto Elétrica', 'Borracharia', 'Guincho 24h',
-  'Arquitetura', 'Engenharia Civil', 'Design de Interiores', 'Marmoraria',
-  'Serralheria', 'Marcenaria', 'Ar-Condicionado', 'Energia Solar',
-  'Salão de Beleza', 'Esmalteria', 'Podologia', 'Depilação a Laser',
-  'Spa Urbano', 'CrossFit', 'Pilates', 'Studio de Yoga',
-  'Escola de Idiomas', 'Autoescola', 'Coworking', 'Agência de Marketing',
-  'Fotografia', 'Gráfica Rápida', 'Segurança Eletrônica', 'Dedetizadora',
+const DEFAULT_NICHES: WizardNicheItem[] = [
+  { id: 'barbearia', label: 'Barbearia', category: 'Estética' },
+  { id: 'pizzaria', label: 'Pizzaria', category: 'Alimentação' },
+  { id: 'restaurante-fino', label: 'Restaurante Fino Dining', category: 'Alimentação' },
+  { id: 'restaurante-bairro', label: 'Restaurante de Bairro', category: 'Alimentação' },
+  { id: 'odontologia', label: 'Clínica Odontológica', category: 'Saúde' },
+  { id: 'pet-shop', label: 'Pet Shop', category: 'Pets' },
+  { id: 'sobrancelhas', label: 'Design de Sobrancelhas', category: 'Estética' },
+  { id: 'mecanica', label: 'Mecânica Automotiva', category: 'Automotivo' },
+  { id: 'hamburgueria', label: 'Hamburgueria', category: 'Alimentação' },
+  { id: 'acaiteria', label: 'Açaiteria', category: 'Alimentação' },
+  { id: 'lava-rapido', label: 'Lava-Rápido', category: 'Automotivo' },
+  { id: 'vidracaria', label: 'Vidraçaria', category: 'Construção' },
+  { id: 'assistencia-tecnica', label: 'Assistência Técnica', category: 'Tech' },
+  { id: 'academia', label: 'Academia', category: 'Fitness' },
+  { id: 'advocacia', label: 'Escritório de Advocacia', category: 'Jurídico' },
+  { id: 'imobiliaria', label: 'Imobiliária', category: 'Imóveis' },
+  { id: 'contabilidade', label: 'Contabilidade', category: 'Corporativo' },
+  { id: 'estetica', label: 'Estética', category: 'Estética' },
+  { id: 'fisioterapia', label: 'Fisioterapia', category: 'Saúde' },
+  { id: 'psicologia', label: 'Psicologia', category: 'Saúde' },
+  { id: 'nutricao', label: 'Nutrição', category: 'Saúde' },
+  { id: 'dermatologia', label: 'Dermatologia', category: 'Saúde' },
+  { id: 'veterinaria', label: 'Veterinária', category: 'Pets' },
+  { id: 'cafeteria', label: 'Cafeteria', category: 'Alimentação' },
+  { id: 'padaria', label: 'Padaria', category: 'Alimentação' },
+  { id: 'confeitaria', label: 'Confeitaria', category: 'Alimentação' },
+  { id: 'sushi-bar', label: 'Sushi Bar', category: 'Alimentação' },
+  { id: 'churrascaria', label: 'Churrascaria', category: 'Alimentação' },
+  { id: 'farmacia', label: 'Farmácia', category: 'Saúde' },
+  { id: 'otica', label: 'Ótica', category: 'Varejo' },
+  { id: 'joalheria', label: 'Joalheria', category: 'Varejo' },
+  { id: 'funilaria', label: 'Funilaria e Pintura', category: 'Automotivo' },
+  { id: 'auto-eletrica', label: 'Auto Elétrica', category: 'Automotivo' },
+  { id: 'borracharia', label: 'Borracharia', category: 'Automotivo' },
+  { id: 'guincho', label: 'Guincho 24h', category: 'Automotivo' },
+  { id: 'arquitetura', label: 'Arquitetura', category: 'Construção' },
+  { id: 'engenharia', label: 'Engenharia Civil', category: 'Construção' },
+  { id: 'interiores', label: 'Design de Interiores', category: 'Construção' },
+  { id: 'marmoraria', label: 'Marmoraria', category: 'Construção' },
+  { id: 'serralheria', label: 'Serralheria', category: 'Construção' },
+  { id: 'marcenaria', label: 'Marcenaria', category: 'Construção' },
+  { id: 'ar-condicionado', label: 'Ar-Condicionado', category: 'Serviços' },
+  { id: 'energia-solar', label: 'Energia Solar', category: 'Serviços' },
+  { id: 'salao-beleza', label: 'Salão de Beleza', category: 'Estética' },
+  { id: 'esmalteria', label: 'Esmalteria', category: 'Estética' },
+  { id: 'podologia', label: 'Podologia', category: 'Saúde' },
+  { id: 'depilacao', label: 'Depilação a Laser', category: 'Estética' },
+  { id: 'spa', label: 'Spa Urbano', category: 'Estética' },
+  { id: 'crossfit', label: 'CrossFit', category: 'Fitness' },
+  { id: 'pilates', label: 'Pilates', category: 'Fitness' },
+  { id: 'yoga', label: 'Studio de Yoga', category: 'Fitness' },
+  { id: 'idiomas', label: 'Escola de Idiomas', category: 'Educação' },
+  { id: 'autoescola', label: 'Autoescola', category: 'Educação' },
+  { id: 'coworking', label: 'Coworking', category: 'Corporativo' },
+  { id: 'marketing', label: 'Agência de Marketing', category: 'Serviços' },
+  { id: 'fotografia', label: 'Fotografia', category: 'Criativo' },
+  { id: 'grafica', label: 'Gráfica Rápida', category: 'Serviços' },
+  { id: 'seguranca', label: 'Segurança Eletrônica', category: 'Serviços' },
+  { id: 'dedetizadora', label: 'Dedetizadora', category: 'Serviços' },
 ];
 
-const DEFAULT_NICHES: WizardNicheItem[] = Array.from({ length: 220 }, (_, i) => {
-  const base = BASE_NICHES[i % BASE_NICHES.length];
-  const suffix =
-    i >= BASE_NICHES.length ? ` ${Math.floor(i / BASE_NICHES.length) + 1}` : '';
-  const label = `${base}${suffix}`;
-  return {
-    id: `niche-${i}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-    label,
-  };
-});
+const DEFAULT_LOCATIONS: Record<string, Record<string, string[]>> = {
+  Brasil: {
+    Acre: ['Rio Branco', 'Cruzeiro do Sul'],
+    Alagoas: ['Maceió', 'Arapiraca'],
+    Amapá: ['Macapá', 'Santana'],
+    Amazonas: ['Manaus', 'Parintins'],
+    Bahia: ['Salvador', 'Feira de Santana', 'Vitória da Conquista'],
+    Ceará: ['Fortaleza', 'Juazeiro do Norte'],
+    'Distrito Federal': ['Brasília', 'Taguatinga'],
+    'Espírito Santo': ['Vitória', 'Vila Velha', 'Serra'],
+    Goiás: ['Goiânia', 'Aparecida de Goiânia', 'Anápolis'],
+    Maranhão: ['São Luís', 'Imperatriz'],
+    'Mato Grosso': ['Cuiabá', 'Várzea Grande', 'Rondonópolis'],
+    'Mato Grosso do Sul': ['Campo Grande', 'Dourados'],
+    'Minas Gerais': ['Belo Horizonte', 'Uberlândia', 'Contagem', 'Juiz de Fora'],
+    Pará: ['Belém', 'Ananindeua', 'Santarém'],
+    Paraíba: ['João Pessoa', 'Campina Grande'],
+    Paraná: ['Londrina', 'Curitiba', 'Maringá', 'Cascavel', 'Foz do Iguaçu'],
+    Pernambuco: ['Recife', 'Jaboatão dos Guararapes', 'Olinda'],
+    Piauí: ['Teresina', 'Parnaíba'],
+    'Rio de Janeiro': ['Rio de Janeiro', 'Niterói', 'Duque de Caxias'],
+    'Rio Grande do Norte': ['Natal', 'Mossoró'],
+    'Rio Grande do Sul': ['Porto Alegre', 'Caxias do Sul', 'Pelotas'],
+    Rondônia: ['Porto Velho', 'Ji-Paraná'],
+    Roraima: ['Boa Vista'],
+    'Santa Catarina': ['Florianópolis', 'Joinville', 'Blumenau', 'Balneário Camboriú'],
+    'São Paulo': ['São Paulo', 'Campinas', 'Santos', 'Ribeirão Preto', 'São José dos Campos'],
+    Sergipe: ['Aracaju', 'Nossa Senhora do Socorro'],
+    Tocantins: ['Palmas', 'Araguaína'],
+  },
+  Portugal: {
+    Lisboa: ['Lisboa', 'Cascais', 'Sintra'],
+    Porto: ['Porto', 'Vila Nova de Gaia', 'Matosinhos'],
+    Braga: ['Braga', 'Guimarães'],
+  },
+  'Estados Unidos': {
+    Florida: ['Miami', 'Orlando', 'Tampa'],
+    Texas: ['Houston', 'Austin', 'Dallas'],
+    California: ['Los Angeles', 'San Diego', 'San Francisco'],
+  },
+  Argentina: {
+    'Buenos Aires': ['Buenos Aires', 'La Plata'],
+    Córdoba: ['Córdoba', 'Villa Carlos Paz'],
+  },
+  Espanha: {
+    Madrid: ['Madrid', 'Alcalá de Henares'],
+    Barcelona: ['Barcelona', 'Hospitalet de Llobregat'],
+  },
+};
 
-const COUNTRIES = ['Brasil', 'Portugal', 'Estados Unidos', 'Argentina', 'Espanha'];
-const STATES_BY_COUNTRY: Record<string, string[]> = {
-  Brasil: [
-    'Paraná',
-    'São Paulo',
-    'Minas Gerais',
-    'Rio de Janeiro',
-    'Santa Catarina',
-    'Rio Grande do Sul',
-  ],
-  Portugal: ['Lisboa', 'Porto', 'Braga'],
-  'Estados Unidos': ['Florida', 'Texas', 'California'],
-  Argentina: ['Buenos Aires', 'Córdoba'],
-  Espanha: ['Madrid', 'Barcelona'],
-};
-const CITIES_BY_STATE: Record<string, string[]> = {
-  Paraná: ['Londrina', 'Curitiba', 'Maringá', 'Cascavel'],
-  'São Paulo': ['São Paulo', 'Campinas', 'Santos', 'Ribeirão Preto'],
-  'Minas Gerais': ['Belo Horizonte', 'Uberlândia'],
-  'Rio de Janeiro': ['Rio de Janeiro', 'Niterói'],
-  'Santa Catarina': ['Florianópolis', 'Joinville'],
-  'Rio Grande do Sul': ['Porto Alegre', 'Caxias do Sul'],
-};
+function NicheIcon({ label }: { label: string }) {
+  const s = label.toLowerCase();
+  const cls = 'w-5 h-5 text-zinc-200 shrink-0';
+  if (
+    s.includes('barbearia') ||
+    s.includes('salão') ||
+    s.includes('sobrancelha') ||
+    s.includes('estética') ||
+    s.includes('depilação') ||
+    s.includes('spa')
+  ) {
+    return <Scissors className={cls} />;
+  }
+  if (s.includes('pizzaria')) return <Pizza className={cls} />;
+  if (
+    s.includes('restaurante') ||
+    s.includes('bistrô') ||
+    s.includes('churrascaria') ||
+    s.includes('sushi')
+  ) {
+    return <UtensilsCrossed className={cls} />;
+  }
+  if (s.includes('cafeteria') || s.includes('padaria') || s.includes('confeitaria')) {
+    return <Coffee className={cls} />;
+  }
+  if (s.includes('hamburgueria')) return <Beef className={cls} />;
+  if (s.includes('pet') || s.includes('veterinária')) return <PawPrint className={cls} />;
+  if (
+    s.includes('mecânica') ||
+    s.includes('auto') ||
+    s.includes('funilaria') ||
+    s.includes('borracharia') ||
+    s.includes('guincho') ||
+    s.includes('lava')
+  ) {
+    return <Car className={cls} />;
+  }
+  if (
+    s.includes('odontológica') ||
+    s.includes('farmácia') ||
+    s.includes('fisioterapia') ||
+    s.includes('psicologia') ||
+    s.includes('nutrição') ||
+    s.includes('dermatologia')
+  ) {
+    return <HeartPulse className={cls} />;
+  }
+  if (
+    s.includes('academia') ||
+    s.includes('crossfit') ||
+    s.includes('pilates') ||
+    s.includes('yoga')
+  ) {
+    return <Dumbbell className={cls} />;
+  }
+  if (s.includes('advocacia')) return <Scale className={cls} />;
+  if (s.includes('contabilidade') || s.includes('coworking')) {
+    return <Briefcase className={cls} />;
+  }
+  if (s.includes('imobiliária')) return <Home className={cls} />;
+  if (s.includes('fotografia')) return <Camera className={cls} />;
+  if (s.includes('assistência') || s.includes('técnica')) return <Cpu className={cls} />;
+  if (s.includes('escola') || s.includes('autoescola') || s.includes('idiomas')) {
+    return <GraduationCap className={cls} />;
+  }
+  if (s.includes('segurança')) return <Shield className={cls} />;
+  if (s.includes('ótica') || s.includes('joalheria')) return <ShoppingBag className={cls} />;
+  if (s.includes('marketing')) return <Sparkle className={cls} />;
+  if (
+    s.includes('vidraçaria') ||
+    s.includes('arquitetura') ||
+    s.includes('engenharia') ||
+    s.includes('interiores') ||
+    s.includes('marmoraria') ||
+    s.includes('serralheria') ||
+    s.includes('marcenaria') ||
+    s.includes('ar-condicionado') ||
+    s.includes('solar') ||
+    s.includes('gráfica') ||
+    s.includes('dedetizadora')
+  ) {
+    return <Wrench className={cls} />;
+  }
+  return <Building2 className={cls} />;
+}
 
 const LANGUAGES = [
   'Português (Brasil)',
@@ -158,15 +332,9 @@ interface ColorSelectProps {
   onChange: (id: string) => void;
 }
 
-const ColorSelect: React.FC<ColorSelectProps> = ({
-  label,
-  value,
-  options,
-  onChange,
-}) => {
+const ColorSelect: React.FC<ColorSelectProps> = ({ label, value, options, onChange }) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
   const selected = options.find((o) => o.id === value) ?? options[0];
 
   useEffect(() => {
@@ -181,9 +349,7 @@ const ColorSelect: React.FC<ColorSelectProps> = ({
 
   return (
     <div ref={containerRef} className="relative space-y-1">
-      <span className="block text-[10px] font-mono uppercase text-zinc-400">
-        {label}
-      </span>
+      <span className="block text-[10px] font-mono uppercase text-zinc-400">{label}</span>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
@@ -244,59 +410,6 @@ const ColorSelect: React.FC<ColorSelectProps> = ({
   );
 };
 
-function buildMapsLeads(
-  niche: string,
-  city: string,
-  stateRegion: string,
-): MapsLeadPlace[] {
-  const cleanNiche = niche || 'Empresa';
-  const cleanCity = city || 'Londrina';
-  const baseQuery = encodeURIComponent(`${cleanNiche} em ${cleanCity} ${stateRegion}`);
-
-  return [
-    {
-      id: 'lead-1',
-      name: `${cleanNiche} Centro ${cleanCity}`,
-      address: `Av. Paraná, 420 - Centro, ${cleanCity} - ${stateRegion}`,
-      phone: '(43) 99912-3401',
-      rating: '4.8',
-      reviews: 184,
-      website: '',
-      mapsUrl: `https://www.google.com/maps/search/${baseQuery}`,
-    },
-    {
-      id: 'lead-2',
-      name: `Studio ${cleanNiche} Premium`,
-      address: `Rua Sergipe, 1180 - Bela Vista, ${cleanCity} - ${stateRegion}`,
-      phone: '(43) 99845-1120',
-      rating: '4.9',
-      reviews: 249,
-      website: 'https://instagram.com',
-      mapsUrl: `https://www.google.com/maps/search/${baseQuery}`,
-    },
-    {
-      id: 'lead-3',
-      name: `Rede ${cleanNiche} Express`,
-      address: `Av. Higienópolis, 910 - Jardim Higienópolis, ${cleanCity} - ${stateRegion}`,
-      phone: '(43) 99702-8834',
-      rating: '4.6',
-      reviews: 97,
-      website: '',
-      mapsUrl: `https://www.google.com/maps/search/${baseQuery}`,
-    },
-    {
-      id: 'lead-4',
-      name: `Clínica & ${cleanNiche} Sul`,
-      address: `Av. Madre Leônia Milito, 1540 - Gleba Palhano, ${cleanCity} - ${stateRegion}`,
-      phone: '(43) 99655-4319',
-      rating: '4.7',
-      reviews: 142,
-      website: '',
-      mapsUrl: `https://www.google.com/maps/search/${baseQuery}`,
-    },
-  ];
-}
-
 function defaultPromptBuilder(draft: WizardDraft): string {
   const primary = EXTENDED_PALETTES.find((p) => p.id === draft.primaryColorId);
   const secondary = EXTENDED_PALETTES.find((p) => p.id === draft.secondaryColorId);
@@ -323,6 +436,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   onProjectSaved,
   buildPrompt = defaultPromptBuilder,
   niches = DEFAULT_NICHES,
+  locations = DEFAULT_LOCATIONS,
+  onSearchLeads,
 }) => {
   const initialAny = (initialProject ?? {}) as Record<string, unknown>;
 
@@ -330,14 +445,26 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const [projectType, setProjectType] = useState<'site' | 'app'>('site');
   const [stepIndex, setStepIndex] = useState(0);
 
+  const countries = useMemo(() => Object.keys(locations), [locations]);
   const [searchNiche, setSearchNiche] = useState('');
   const [niche, setNiche] = useState(String(initialAny.niche ?? ''));
   const [nicheConfirmed, setNicheConfirmed] = useState(false);
   const [prospectMode, setProspectMode] = useState<'smart' | 'maps'>('smart');
-  const [country, setCountry] = useState('Brasil');
+  const [country, setCountry] = useState(countries[0] ?? 'Brasil');
+  const statesForCountry = useMemo(
+    () => Object.keys(locations[country] ?? {}),
+    [locations, country],
+  );
   const [stateRegion, setStateRegion] = useState('Paraná');
+  const citiesForState = useMemo(
+    () => locations[country]?.[stateRegion] ?? [],
+    [locations, country, stateRegion],
+  );
   const [city, setCity] = useState('Londrina');
+
   const [mapsLeads, setMapsLeads] = useState<MapsLeadPlace[]>([]);
+  const [loadingLeads, setLoadingLeads] = useState(false);
+  const [leadsError, setLeadsError] = useState<string | null>(null);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
 
   const [projectName, setProjectName] = useState(
@@ -347,15 +474,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const [primaryColorId, setPrimaryColorId] = useState('verde-folha');
   const [secondaryColorId, setSecondaryColorId] = useState('azul-marinho');
   const [address, setAddress] = useState(String(initialAny.address ?? ''));
-  const [phone, setPhone] = useState(
-    String(initialAny.whatsapp ?? initialAny.phone ?? ''),
-  );
+  const [phone, setPhone] = useState(String(initialAny.whatsapp ?? initialAny.phone ?? ''));
   const [currentSiteUrl, setCurrentSiteUrl] = useState(
     String(initialAny.site_url ?? initialAny.preview_url ?? ''),
   );
-  const [offerSummary, setOfferSummary] = useState(
-    String(initialAny.offer_summary ?? ''),
-  );
+  const [offerSummary, setOfferSummary] = useState(String(initialAny.offer_summary ?? ''));
 
   const [sendHighReady, setSendHighReady] = useState(false);
   const [readyLink, setReadyLink] = useState('');
@@ -382,20 +505,46 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const currentStep = STEPS[stepIndex];
   const ringDeg = Math.round((currentStep.percent / 100) * 360);
 
-  const handleSearchLeads = () => {
-    const results = buildMapsLeads(niche, city, stateRegion);
-    setMapsLeads(results);
-    setProspectMode('maps');
+  const mapsSearchUrl = useMemo(
+    () =>
+      `https://www.google.com/maps/search/${encodeURIComponent(
+        `${niche} em ${city} ${stateRegion} ${country}`,
+      )}`,
+    [niche, city, stateRegion, country],
+  );
+
+  const runLeadSearch = async (nextMode: 'smart' | 'maps' = prospectMode) => {
+    setLoadingLeads(true);
+    setLeadsError(null);
+    try {
+      if (onSearchLeads) {
+        const results = await onSearchLeads({
+          niche,
+          mode: nextMode,
+          country,
+          state: stateRegion,
+          city,
+        });
+        setMapsLeads(results);
+      } else {
+        setMapsLeads([]);
+        setLeadsError(
+          'Conecte o callback onSearchLeads à sua API do Google Maps para listar empresas reais.',
+        );
+      }
+    } catch {
+      setLeadsError('Erro ao consultar o Google Maps. Verifique sua chave ou cota.');
+    } finally {
+      setLoadingLeads(false);
+    }
   };
 
   const handleApplyLead = (lead: MapsLeadPlace) => {
     setSelectedLeadId(lead.id);
     setProjectName(lead.name);
     setAddress(lead.address);
-    setPhone(lead.phone);
-    if (lead.website) {
-      setCurrentSiteUrl(lead.website);
-    }
+    if (lead.phone) setPhone(lead.phone);
+    if (lead.website) setCurrentSiteUrl(lead.website);
   };
 
   const baseBlocks = useMemo(() => {
@@ -440,10 +589,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   }, [projectName, niche, city, clientName, sendHighReady, readyLink, currentSiteUrl]);
 
   const fullWhatsappMessage = useMemo(
-    () =>
-      baseBlocks
-        .map((block) => translatedScript[block.key] ?? block.text)
-        .join('\n\n'),
+    () => baseBlocks.map((b) => translatedScript[b.key] ?? b.text).join('\n\n'),
     [baseBlocks, translatedScript],
   );
 
@@ -456,9 +602,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
         setTranslatedScript({});
         return;
       }
-      setTranslationError(
-        'Não foi possível traduzir a abordagem. Tente novamente mais tarde.',
-      );
+      setTranslationError('Não foi possível traduzir a abordagem. Tente novamente mais tarde.');
     }, 650);
   };
 
@@ -471,9 +615,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   const openWhatsapp = (text: string) => {
     const digits = phone.replace(/\D/g, '');
     const encoded = encodeURIComponent(text);
-    const url = digits
-      ? `https://wa.me/${digits}?text=${encoded}`
-      : `https://wa.me/?text=${encoded}`;
+    const url = digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -700,10 +842,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
         </aside>
 
         <section className="lg:col-span-8 relative rounded-2xl border border-white/10 bg-[#07070b] p-5 sm:p-6 overflow-visible min-h-[580px] flex flex-col justify-between">
-          <span
-            className="nexo-step-watermark pointer-events-none select-none"
-            aria-hidden="true"
-          >
+          <span className="nexo-step-watermark pointer-events-none select-none" aria-hidden="true">
             {currentStep.code}
           </span>
 
@@ -744,11 +883,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                         onClick={() => {
                           setNiche(item.label);
                           setNicheConfirmed(true);
-                          setMapsLeads(buildMapsLeads(item.label, city, stateRegion));
+                          if (onSearchLeads) void runLeadSearch(prospectMode);
                         }}
-                        className="nexo-niche-card p-3.5 text-left min-h-[84px] flex flex-col justify-between gap-2"
+                        className="nexo-niche-card p-3.5 text-left min-h-[88px] flex flex-col justify-between gap-2.5"
                       >
-                        <Building2 className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                        <NicheIcon label={item.label} />
                         <span className="text-xs font-medium text-white leading-snug">
                           {item.label}
                         </span>
@@ -787,12 +926,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                 <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-sm font-bold text-white">
-                        Encontre seus clientes
-                      </h2>
-                      <p className="text-xs text-zinc-400">
-                        Negócios do nicho selecionado.
-                      </p>
+                      <h2 className="text-sm font-bold text-white">Encontre seus clientes</h2>
+                      <p className="text-xs text-zinc-400">Negócios do nicho selecionado.</p>
                     </div>
                     <div className="inline-flex rounded-lg border border-white/12 p-0.5 bg-[#060609]">
                       <button
@@ -810,9 +945,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                         type="button"
                         onClick={() => {
                           setProspectMode('maps');
-                          if (mapsLeads.length === 0) {
-                            setMapsLeads(buildMapsLeads(niche, city, stateRegion));
-                          }
+                          if (onSearchLeads) void runLeadSearch('maps');
                         }}
                         className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium ${
                           prospectMode === 'maps'
@@ -828,22 +961,20 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase text-zinc-400">
-                        PAÍS
-                      </span>
+                      <span className="text-[10px] font-mono uppercase text-zinc-400">PAÍS</span>
                       <select
                         value={country}
                         onChange={(e) => {
                           const nextCountry = e.target.value;
                           setCountry(nextCountry);
-                          const nextStates = STATES_BY_COUNTRY[nextCountry] ?? [];
+                          const nextStates = Object.keys(locations[nextCountry] ?? {});
                           const firstState = nextStates[0] ?? '';
                           setStateRegion(firstState);
-                          setCity((CITIES_BY_STATE[firstState] ?? [])[0] ?? '');
+                          setCity((locations[nextCountry]?.[firstState] ?? [])[0] ?? '');
                         }}
                         className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
                       >
-                        {COUNTRIES.map((c) => (
+                        {countries.map((c) => (
                           <option key={c} value={c} className="bg-[#09090d]">
                             {c}
                           </option>
@@ -860,11 +991,11 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                         onChange={(e) => {
                           const nextState = e.target.value;
                           setStateRegion(nextState);
-                          setCity((CITIES_BY_STATE[nextState] ?? [])[0] ?? '');
+                          setCity((locations[country]?.[nextState] ?? [])[0] ?? '');
                         }}
                         className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
                       >
-                        {(STATES_BY_COUNTRY[country] ?? []).map((st) => (
+                        {statesForCountry.map((st) => (
                           <option key={st} value={st} className="bg-[#09090d]">
                             {st}
                           </option>
@@ -873,15 +1004,13 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                     </label>
 
                     <label className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase text-zinc-400">
-                        CIDADE
-                      </span>
+                      <span className="text-[10px] font-mono uppercase text-zinc-400">CIDADE</span>
                       <select
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
                         className="w-full rounded-lg bg-[#050508] border border-white/12 px-3 py-2 text-xs text-white"
                       >
-                        {(CITIES_BY_STATE[stateRegion] ?? [city]).map((ct) => (
+                        {citiesForState.map((ct) => (
                           <option key={ct} value={ct} className="bg-[#09090d]">
                             {ct}
                           </option>
@@ -891,9 +1020,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
                     <div className="flex items-end gap-2">
                       <a
-                        href={`https://www.google.com/maps/search/${encodeURIComponent(
-                          `${niche} em ${city} ${stateRegion}`,
-                        )}`}
+                        href={mapsSearchUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-white/12 bg-[#050508] text-xs text-zinc-200 hover:bg-white/[0.06]"
@@ -903,23 +1030,22 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       </a>
                       <button
                         type="button"
-                        onClick={handleSearchLeads}
-                        className="px-4 py-2 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200"
+                        disabled={loadingLeads}
+                        onClick={() => void runLeadSearch(prospectMode)}
+                        className="px-4 py-2 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 disabled:opacity-50"
                       >
-                        Buscar Leads
+                        {loadingLeads ? 'Buscando...' : 'Buscar Leads'}
                       </button>
                     </div>
                   </div>
+
+                  {leadsError && <p className="text-xs text-amber-300">{leadsError}</p>}
 
                   {mapsLeads.length > 0 && (
                     <div className="space-y-2.5 pt-2 border-t border-white/[0.07]">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-emerald-300 font-medium">
-                          {mapsLeads.length} empresas encontradas via{' '}
-                          {prospectMode === 'maps'
-                            ? 'Google Maps'
-                            : 'Prospecção inteligente'}{' '}
-                          em {city}
+                          {mapsLeads.length} empresas encontradas em {city}
                         </span>
                         {selectedLeadId && (
                           <span className="text-[11px] text-zinc-400">
@@ -949,26 +1075,30 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                                     {lead.address}
                                   </p>
                                 </div>
-                                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-300 shrink-0">
-                                  <Star className="w-3 h-3 fill-amber-300" />
-                                  {lead.rating}
-                                </span>
+                                {lead.rating && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-300 shrink-0">
+                                    <Star className="w-3 h-3 fill-amber-300" />
+                                    {lead.rating}
+                                  </span>
+                                )}
                               </div>
 
                               <div className="flex items-center justify-between gap-2 pt-1">
                                 <span className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400">
                                   <Phone className="w-3 h-3" />
-                                  {lead.phone}
+                                  {lead.phone || 'Sem telefone'}
                                 </span>
                                 <div className="flex items-center gap-1.5">
-                                  <a
-                                    href={lead.mapsUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2 py-1 rounded-md border border-white/10 text-[10px] text-zinc-300 hover:text-white"
-                                  >
-                                    Maps
-                                  </a>
+                                  {lead.mapsUrl && (
+                                    <a
+                                      href={lead.mapsUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-2 py-1 rounded-md border border-white/10 text-[10px] text-zinc-300 hover:text-white"
+                                    >
+                                      Maps
+                                    </a>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => handleApplyLead(lead)}
@@ -1056,9 +1186,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
                 <div className="rounded-xl border border-white/10 bg-[#0b0b10] p-4 space-y-3">
                   <div>
-                    <p className="text-xs font-semibold text-white">
-                      Contato e localização
-                    </p>
+                    <p className="text-xs font-semibold text-white">Contato e localização</p>
                     <p className="text-[11px] text-zinc-400">
                       Como os clientes encontram e falam com você.
                     </p>
@@ -1108,9 +1236,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h1 className="text-2xl font-bold text-white">
-                      Sua abordagem profissional
-                    </h1>
+                    <h1 className="text-2xl font-bold text-white">Sua abordagem profissional</h1>
                     <p className="text-xs text-zinc-400 mt-0.5">
                       Geramos um script de pré-venda dividido em blocos estratégicos. Use por etapas completo ou copie por etapas.
                     </p>
@@ -1127,31 +1253,19 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-white/10 bg-[#0b0b10] p-3 text-xs">
                   <div>
-                    <span className="block text-[9px] font-mono text-zinc-500">
-                      EMPRESA
-                    </span>
-                    <span className="text-white truncate block">
-                      {projectName.trim() || '—'}
-                    </span>
+                    <span className="block text-[9px] font-mono text-zinc-500">EMPRESA</span>
+                    <span className="text-white truncate block">{projectName.trim() || '—'}</span>
                   </div>
                   <div>
-                    <span className="block text-[9px] font-mono text-zinc-500">
-                      NICHO
-                    </span>
+                    <span className="block text-[9px] font-mono text-zinc-500">NICHO</span>
                     <span className="text-white truncate block">{niche || '—'}</span>
                   </div>
                   <div>
-                    <span className="block text-[9px] font-mono text-zinc-500">
-                      CIDADE
-                    </span>
-                    <span className="text-white truncate block">
-                      {city.trim() || '—'}
-                    </span>
+                    <span className="block text-[9px] font-mono text-zinc-500">CIDADE</span>
+                    <span className="text-white truncate block">{city.trim() || '—'}</span>
                   </div>
                   <div>
-                    <span className="block text-[9px] font-mono text-zinc-500">
-                      OBJETIVO
-                    </span>
+                    <span className="block text-[9px] font-mono text-zinc-500">OBJETIVO</span>
                     <span className="text-white truncate block">Agendar conversa</span>
                   </div>
                 </div>
@@ -1177,9 +1291,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                     >
                       <span
                         className={`block w-5 h-5 rounded-full transition-transform ${
-                          sendHighReady
-                            ? 'translate-x-5 bg-zinc-950'
-                            : 'translate-x-0 bg-zinc-300'
+                          sendHighReady ? 'translate-x-5 bg-zinc-950' : 'translate-x-0 bg-zinc-300'
                         }`}
                       />
                     </button>
@@ -1232,12 +1344,8 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div>
-                            <span className="text-xs font-semibold text-white">
-                              {block.title}
-                            </span>
-                            <span className="text-[11px] text-zinc-500 ml-2">
-                              {block.hint}
-                            </span>
+                            <span className="text-xs font-semibold text-white">{block.title}</span>
+                            <span className="text-[11px] text-zinc-500 ml-2">{block.hint}</span>
                           </div>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -1262,9 +1370,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                             </button>
                           </div>
                         </div>
-                        <p className="text-xs text-zinc-300 whitespace-pre-line">
-                          {text}
-                        </p>
+                        <p className="text-xs text-zinc-300 whitespace-pre-line">{text}</p>
                       </div>
                     );
                   })}

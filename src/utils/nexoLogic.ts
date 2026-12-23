@@ -17,6 +17,14 @@ export type LeadLike = Pick<LocalLead, 'phone' | 'website'> & Partial<LocalLead>
 
 const DAY_MS = 1000 * 60 * 60 * 24;
 
+export function formatCurrencyBRL(cents: number): string {
+  const amount = (Number.isFinite(cents) ? cents : 0) / 100;
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(amount);
+}
+
 export function getDaysRemaining(expiresAt?: string | number | Date | null): number {
   if (!expiresAt) return 0;
   const target = new Date(expiresAt).getTime();

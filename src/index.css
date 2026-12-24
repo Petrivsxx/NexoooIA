@@ -94,7 +94,10 @@
 .sidebar-perspective-grid {
   position: absolute;
   inset-x: 0;
+  left: 0;
+  right: 0;
   bottom: 0;
+  width: 100%;
   height: 220px;
   overflow: hidden;
   pointer-events: none;
@@ -129,6 +132,10 @@
   background: radial-gradient(ellipse, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.08) 40%, transparent 72%);
   will-change: transform, opacity;
   animation: nexoHorizonGlow 5s ease-in-out infinite;
+}
+
+aside:has(.sidebar-perspective-grid) {
+  isolation: isolate;
 }
 
 .nexo-card {
@@ -333,9 +340,16 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  opacity: 0.16;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.9 0 0 0 -0.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.04;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
+}
+
+@media (max-width: 1024px) {
+  .nexo-grain-overlay {
+    opacity: 0.025;
+  }
 }
 
 .nexo-vignette-overlay {
@@ -540,24 +554,4 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Corrige o container real do rodapé da sidebar (estava 0px de largura) */
-aside .sidebar-perspective-grid {
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
-  height: 220px !important;
-  bottom: 0 !important;
-  background-image:
-    radial-gradient(ellipse 85% 65% at 50% 100%, rgba(255, 255, 255, 0.22), transparent 72%),
-    linear-gradient(104deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
-}
-
-/* Garante que o <aside> não mate o brilho por causa do fundo sólido */
-aside:has(.sidebar-perspective-grid) {
-  isolation: isolate;
 }

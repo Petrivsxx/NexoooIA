@@ -541,3 +541,23 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Corrige o container real do rodapé da sidebar (estava 0px de largura) */
+aside .sidebar-perspective-grid {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 220px !important;
+  bottom: 0 !important;
+  background-image:
+    radial-gradient(ellipse 85% 65% at 50% 100%, rgba(255, 255, 255, 0.22), transparent 72%),
+    linear-gradient(104deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Garante que o <aside> não mate o brilho por causa do fundo sólido */
+aside:has(.sidebar-perspective-grid) {
+  isolation: isolate;
+}
